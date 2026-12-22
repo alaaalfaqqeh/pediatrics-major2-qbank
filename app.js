@@ -160,6 +160,11 @@
     return `تكرر ${count} مرات`;
   }
 
+  function bidiLabel(txt) {
+    // Prevent RTL bidi scrambling on strings like "دفعة 3(B)/2(E)"
+    return String(txt || '').replace(/([A-Za-z0-9()\/]+)/g, (m) => `<bdi dir="ltr">${esc(m)}</bdi>`);
+  }
+
   function correctOptText(q) {
     const opt = q.options.find((o) => o.letter === q.answer);
     return opt ? `${opt.letter}. ${opt.text}` : q.answer;
@@ -388,7 +393,7 @@
             <button type="button" class="btn btn-primary" data-act="launch-all">اختبار شامل (${QUESTIONS.length})</button>
             <button type="button" class="btn btn-secondary" data-act="launch-repeats">الأكثر تكراراً (${rep2})</button>
             ${st.wrong > 0 ? `<button type="button" class="btn btn-secondary" data-act="launch-wrong">مراجعة الأخطاء (${st.wrong})</button>` : ''}
-            ${conflicts > 0 ? `<button type="button" class="btn btn-ghost btn-sm" data-act="goto-conflicts">أسئلة فيها خلاف (${conflicts})</button>` : ''}
+            ${conflicts > 0 ? `<button type="button" class="btn btn-ghost" data-act="goto-conflicts">أسئلة فيها خلاف (${conflicts})</button>` : ''}
           </div>
         </div>
         <div class="stats-grid">
@@ -430,10 +435,10 @@
       const wrongW = b.questions.length ? (st.wrong / b.questions.length) * 100 : 0;
       return `<article class="batch-card">
         <div class="batch-head">
-          <h3 class="batch-title">${esc(b.label)}</h3>
+          <h3 class="batch-title">${bidiLabel(b.label)}</h3>
           <span class="batch-count tabular">${b.questions.length} سؤال</span>
         </div>
-        <div style="font-size:12px;color:var(--ink-muted)">${esc(b.fullLabel)}</div>
+        <div style="font-size:12px;color:var(--ink-muted)">${bidiLabel(b.fullLabel)}</div>
         ${b.approved ? '<div><span class="batch-approved">حلول معتمدة من الدكتورة نورا</span></div>' : ''}
         <div class="progress-row">
           <div class="progress-track">
@@ -481,7 +486,7 @@
         </div>
         <p class="q-preview-stem">${esc(q.stem)}</p>
         <div class="q-preview-batches">
-          <strong>ورد في:</strong> ${(q.appearances || []).map((a) => `${esc(a.label)} (س${a.qnum})`).join(' • ')}
+          <strong>ورد في:</strong> ${(q.appearances || []).map((a) => `${bidiLabel(a.label)} (س${a.qnum})`).join(' • ')}
           ${q.in_practice ? ' • أسئلة تجريبية' : ''}
         </div>
         ${q.conflict && q.conflict_notes && q.conflict_notes.length
@@ -661,7 +666,7 @@
           ${q.repeat_count >= 2 ? `★ تكرر هذا السؤال ${q.repeat_count} مرات في:` : 'مصدر السؤال:'}
         </div>
         <div class="appearances-tags">
-          ${apps.map((a) => `<span class="app-tag">${esc(a.label)} (س${a.qnum})</span>`).join('')}
+          ${apps.map((a) => `<span class="app-tag">${bidiLabel(a.label)} (س${a.qnum})</span>`).join('')}
           ${q.in_practice ? '<span class="app-tag">أسئلة تجريبية من الملازم</span>' : ''}
         </div>
       </div>

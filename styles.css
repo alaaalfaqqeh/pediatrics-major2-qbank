@@ -595,6 +595,10 @@ a { color: var(--primary); text-decoration: none; }
   box-shadow: var(--shadow-md);
 }
 
+.batch-card .progress-row {
+  margin-top: auto;
+}
+
 .batch-head {
   display: flex;
   justify-content: space-between;
