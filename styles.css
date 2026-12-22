@@ -630,6 +630,7 @@ a { color: var(--primary); text-decoration: none; }
   border: 1px solid var(--primary-border);
 }
 
+.chapter-card .progress-row { margin-top: auto; }
 .progress-row { display: flex; flex-direction: column; gap: 6px; }
 
 .progress-track {

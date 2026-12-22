@@ -303,7 +303,7 @@
   function renderBadges(q, showTopic = true) {
     const parts = [];
     if (showTopic) {
-      parts.push(`<span class="badge badge-topic">${esc(q.topic_ar)}</span>`);
+      parts.push(`<span class="badge badge-topic ltr">${esc(q.topic_en)}</span>`);
     }
     if (q.repeat_count >= 2) {
       parts.push(`<span class="badge badge-repeat">★ ${esc(repeatLabel(q.repeat_count))}</span>`);
@@ -368,7 +368,7 @@
         ${ch.topicList.map((tp) => {
           const tst = calcStats(tp.questions);
           return `<button type="button" class="topic-row" data-act="launch-topic" data-ch="${esc(ch.id)}" data-tp="${esc(tp.id)}">
-            <span class="topic-name">${esc(tp.ar)}</span>
+            <span class="topic-name ltr">${esc(tp.en)}</span>
             <span class="topic-meta tabular">${tst.answered ? `${tst.correct}/${tst.answered} صح • ` : ''}<strong>${tp.questions.length}</strong> سؤال</span>
           </button>`;
         }).join('')}
@@ -379,8 +379,8 @@
           <div class="chapter-head-main">
             <div class="chapter-ic-box" aria-hidden="true">${iconSvg}</div>
             <div class="chapter-titles">
-              <h3 class="chapter-name-ar">${esc(ch.ar)}</h3>
-              <div class="chapter-name-en">${esc(ch.en)} • ${ch.topicList.length} مواضيع</div>
+              <h3 class="chapter-name-ar ltr" style="text-align:right">${esc(ch.en)}</h3>
+              <div class="chapter-name-en">${ch.topicList.length} Topics</div>
             </div>
           </div>
           <span class="chapter-badge tabular">${ch.questions.length}</span>
@@ -530,7 +530,7 @@
           ${q.in_practice ? ' • أسئلة تجريبية' : ''}
         </div>
         ${q.conflict && q.conflict_notes && q.conflict_notes.length
-          ? `<div class="conflict-box"><strong>تنبيه اختلاف مفتاح الإجابة:</strong> ${q.conflict_notes.map(esc).join(' | ')}</div>` : ''}
+          ? `<div class="conflict-box"><strong>تنبيه اختلاف مفتاح الإجابة:</strong> ${q.conflict_notes.map(bidiLabel).join(' | ')}</div>` : ''}
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
           <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-reveal" data-qid="${esc(q.id)}">${revealed ? 'إخفاء الإجابة' : 'إظهار الإجابة'}</button>
           <button type="button" class="bookmark-btn ${progress.bookmarks[q.id] ? 'active' : ''}" data-act="toggle-bm" data-qid="${esc(q.id)}">${progress.bookmarks[q.id] ? '★ محفوظ' : '☆ حفظ'}</button>
@@ -604,9 +604,9 @@
         </div>
         <p class="q-preview-stem">${esc(q.stem)}</p>
         <div class="q-preview-batches">
-          ${(q.appearances || []).length ? (q.appearances || []).map((a) => esc(a.label)).join(' • ') : (q.source_type === 'practice' ? 'أسئلة تجريبية من الملازم' : 'تجميعة الدفعات 1–3')}
+          ${(q.appearances || []).length ? (q.appearances || []).map((a) => bidiLabel(a.label)).join(' • ') : (q.source_type === 'practice' ? 'أسئلة تجريبية من الملازم' : 'تجميعة الدفعات 1–3')}
         </div>
-        ${q.conflict && q.conflict_notes && q.conflict_notes.length ? `<div class="conflict-box"><strong>خلاف إجابة:</strong> ${q.conflict_notes.map(esc).join(' | ')}</div>` : ''}
+        ${q.conflict && q.conflict_notes && q.conflict_notes.length ? `<div class="conflict-box"><strong>خلاف إجابة:</strong> ${q.conflict_notes.map(bidiLabel).join(' | ')}</div>` : ''}
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
           <button type="button" class="btn btn-secondary btn-sm" data-act="toggle-reveal" data-qid="${esc(q.id)}">${revealed ? 'إخفاء الإجابة' : 'إظهار الإجابة'}</button>
           <button type="button" class="bookmark-btn ${progress.bookmarks[q.id] ? 'active' : ''}" data-act="toggle-bm" data-qid="${esc(q.id)}">${progress.bookmarks[q.id] ? '★ محفوظ' : '☆ حفظ'}</button>
@@ -620,7 +620,7 @@
         <input type="search" id="browseSearchInput" class="search-input" placeholder="ابحث عن مرض، دواء، كلمة في السؤال..." value="${esc(browseState.search)}" />
         <select id="browseChapterSelect" class="select-input">
           <option value="all">جميع الشباتر</option>
-          ${CHAPTERS.map((c) => `<option value="${esc(c.id)}" ${browseState.chapter === c.id ? 'selected' : ''}>${esc(c.ar)} (${c.questions.length})</option>`).join('')}
+          ${CHAPTERS.map((c) => `<option value="${esc(c.id)}" ${browseState.chapter === c.id ? 'selected' : ''}>${esc(c.en)} (${c.questions.length})</option>`).join('')}
         </select>
         <button type="button" class="btn btn-primary btn-sm" data-act="launch-browse" ${list.length ? '' : 'disabled'}>اختبر النتائج (${list.length})</button>
       </div>
@@ -719,7 +719,7 @@
           : `✗ إجابة غير صحيحة — الإجابة الصحيحة هي: <span class="ltr" style="display:inline-block">${esc(correctOptText(q))}</span>`}
       </div>
       ${q.conflict && q.conflict_notes && q.conflict_notes.length
-        ? `<div class="conflict-box"><strong>ملاحظة:</strong> وردت إجابة مختلفة في نسخة سابقة: ${q.conflict_notes.map(esc).join(' | ')}</div>` : ''}
+        ? `<div class="conflict-box"><strong>ملاحظة:</strong> وردت إجابة مختلفة في نسخة سابقة: ${q.conflict_notes.map(bidiLabel).join(' | ')}</div>` : ''}
       ${appsHtml}
     ` : '';
 
@@ -805,7 +805,7 @@
     r.items.forEach((it) => {
       const q = Q_BY_ID[it.id];
       if (!q) return;
-      if (!chMap[q.topic_id]) chMap[q.topic_id] = { label: q.topic_ar, total: 0, correct: 0 };
+      if (!chMap[q.topic_id]) chMap[q.topic_id] = { label: q.topic_en, total: 0, correct: 0 };
       chMap[q.topic_id].total++;
       if (it.correct) chMap[q.topic_id].correct++;
     });
@@ -1090,11 +1090,11 @@
       render();
     } else if (act === 'launch-chapter') {
       const ch = CHAPTERS.find((c) => c.id === btn.dataset.ch);
-      if (ch) openLaunchModal(ch.ar, ch.en, ch.questions);
+      if (ch) openLaunchModal(ch.en, `${ch.topicList.length} Topics`, ch.questions);
     } else if (act === 'launch-topic') {
       const ch = CHAPTERS.find((c) => c.id === btn.dataset.ch);
       const tp = ch && ch.topicList.find((t) => t.id === btn.dataset.tp);
-      if (tp) openLaunchModal(tp.ar, `${ch.ar} • ${tp.en}`, tp.questions);
+      if (tp) openLaunchModal(tp.en, ch.en, tp.questions);
     } else if (act === 'launch-all') {
       openLaunchModal('اختبار شامل — الأطفال Major 2', 'جميع الشباتر والمواضيع', QUESTIONS);
     } else if (act === 'launch-repeats') {
