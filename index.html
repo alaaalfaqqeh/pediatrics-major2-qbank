@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0F766E" />
+  <meta name="theme-color" content="#0A0D12" />
   <meta name="description" content="بنك أسئلة MCQ مجمّع ومنقّح لمادة الأطفال (Major 2) حسب الشابتر والمرض والدفعة مع دعم العمل بدون إنترنت وحفظ التقدم." />
   <title>بنك أسئلة الأطفال — Major 2</title>
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
@@ -14,7 +14,28 @@
   <header class="topbar">
     <div class="topbar-inner">
       <button type="button" class="brand" id="btnHomeLogo" aria-label="العودة للرئيسية">
-        <div class="brand-icon" aria-hidden="true">M2</div>
+        <div class="brand-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 256 256" fill="none" class="brand-svg">
+            <defs>
+              <linearGradient id="hdrSkyMint" x1="20" y1="20" x2="236" y2="236" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38BDF8"/>
+                <stop offset="52%" stop-color="#22D3EE"/>
+                <stop offset="100%" stop-color="#6EE7B7"/>
+              </linearGradient>
+            </defs>
+            <rect width="256" height="256" rx="58" fill="url(#hdrSkyMint)"/>
+            <g stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="72" cy="70" r="9" fill="#FFFFFF" stroke="none"/>
+              <circle cx="164" cy="70" r="9" fill="#FFFFFF" stroke="none"/>
+              <path d="M72 72 C58 118 76 164 118 164 C160 164 178 118 164 72" stroke-width="15"/>
+              <path d="M96 126 C106 140 130 140 140 126" stroke-width="11"/>
+              <path d="M118 164 C118 196 144 210 172 204 C196 198 206 178 200 156" stroke-width="15"/>
+            </g>
+            <path d="M140 94 C140 88 148 85 152 90 C156 85 164 88 164 94 C164 102 152 108 152 108 C152 108 140 102 140 94 Z" fill="#FFFFFF" transform="translate(-14, -2) rotate(14 152 96)"/>
+            <circle cx="198" cy="144" r="22" fill="#FFFFFF"/>
+            <circle cx="198" cy="144" r="10" fill="#22D3EE"/>
+          </svg>
+        </div>
         <div class="brand-text" style="text-align:right">
           <h1 class="brand-title">بنك أسئلة الأطفال — Major 2</h1>
           <div class="brand-sub" id="brandSub">تجميعة الدفعات 1–6 + البكالوريوس</div>
@@ -31,7 +52,7 @@
           <span class="btn-txt">التقدم</span>
         </button>
         <button type="button" class="icon-btn" id="btnTheme" aria-label="تبديل المظهر">
-          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
       </div>
     </div>
@@ -39,11 +60,26 @@
 
   <main class="main-wrap">
     <nav class="nav-tabs" id="mainNav" aria-label="التنقل الرئيسي">
-      <button type="button" class="nav-tab active" data-view="chapters">الشباتر والمواضيع <span class="tab-count" id="cntChapters">9</span></button>
-      <button type="button" class="nav-tab" data-view="batches">الدفعات والاختبارات <span class="tab-count" id="cntBatches">17</span></button>
-      <button type="button" class="nav-tab" data-view="repeats">الأكثر تكراراً <span class="tab-count" id="cntRepeats">0</span></button>
-      <button type="button" class="nav-tab" data-view="browse">البحث والتصفح <span class="tab-count" id="cntAll">0</span></button>
-      <button type="button" class="nav-tab" data-view="history">السجل <span class="tab-count" id="cntHistory">0</span></button>
+      <button type="button" class="nav-tab active" data-view="chapters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        الشباتر والمواضيع <span class="tab-count" id="cntChapters">9</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="batches">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        الدفعات والاختبارات <span class="tab-count" id="cntBatches">17</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="repeats">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        الأكثر تكراراً <span class="tab-count" id="cntRepeats">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="browse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        البحث والتصفح <span class="tab-count" id="cntAll">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        السجل <span class="tab-count" id="cntHistory">0</span>
+      </button>
     </nav>
 
     <section id="viewRoot"></section>
@@ -129,12 +165,12 @@
         <button type="button" class="icon-btn" id="closeSyncModal" aria-label="إغلاق">✕</button>
       </div>
 
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink-secondary)">
+      <div style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink-secondary)">
         <strong>الحفظ المحلي نشط (<span id="storageEngineLabel">IndexedDB</span>)</strong><br />
         يُحفظ كل تقدمك (الإجابات، العلامات المرجعية، وسجل الاختبارات) تلقائياً على هذا الجهاز ويعمل بدون إنترنت.
       </div>
 
-      <div id="cloudStatusBox" style="background:var(--info-soft);border:1px solid var(--info-border);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--info)">
+      <div id="cloudStatusBox" style="background:var(--primary-soft);border:1px solid var(--primary-border);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--primary)">
         المزامنة السحابية (Firebase) جاهزة للتفعيل عند رفع النسخة الأونلاين عبر ملف <code class="ltr">firebase-config.js</code>.
       </div>
 

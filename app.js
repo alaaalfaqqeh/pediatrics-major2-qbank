@@ -11,7 +11,7 @@
   const DB_STORE = 'state';
   const STATE_KEY = 'progress_v1';
   const LS_KEY = 'peds_m2_qbank_progress_v1';
-  const THEME_KEY = 'peds_m2_theme';
+  const THEME_KEY = 'peds_m2_theme_v2';
 
   // Default progress structure
   function defaultProgress() {
@@ -320,11 +320,30 @@
     return parts.join('');
   }
 
+  const CHAPTER_ICONS = {
+    neuro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04"/></svg>',
+    fluids: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/><path d="M9.5 14.5a3 3 0 0 0 3 2.5"/></svg>',
+    emergency: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+    toxicology: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5l4.5 9a2 2 0 0 1-1.8 3H6.3a2 2 0 0 1-1.8-3L9 8V3z"/><line x1="8" y1="3" x2="16" y2="3"/><line x1="6.8" y1="15" x2="17.2" y2="15"/></svg>',
+    endocrine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>',
+    respiratory: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v8"/><path d="M12 12c-1.5-2-4.5-3.5-6.5-2C3.5 11.5 3 15.5 4 18.5c.6 1.8 2.2 2.5 3.8 2 1.8-.6 2.7-2.6 2.7-5"/><path d="M12 12c1.5-2 4.5-3.5 6.5-2 2 1.5 2.5 5.5 1.5 8.5-.6 1.8-2.2 2.5-3.8 2-1.8-.6-2.7-2.6-2.7-5"/></svg>',
+    cardio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    rheum: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>',
+    general: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M2 9c6.667 6 13.333 0 20 6"/></svg>'
+  };
+
   // Renderers
   function renderChaptersView() {
     const st = calcStats(QUESTIONS);
     const rep2 = QUESTIONS.filter((q) => q.repeat_count >= 2).length;
     const conflicts = QUESTIONS.filter((q) => q.conflict).length;
+
+    const ringRadius = 50;
+    const ringCirc = 2 * Math.PI * ringRadius;
+    const ringPct = st.answered ? st.pctCorrect : st.pctAnswered;
+    const ringOffset = ringCirc * (1 - ringPct / 100);
+    const ringLabel = st.answered ? 'معدل الدقة' : 'نسبة الإنجاز';
+    const ringDisplay = st.answered ? `${st.pctCorrect}%` : `${st.pctAnswered}%`;
 
     const resumeHtml = progress.activeSession && progress.activeSession.ids && progress.activeSession.ids.length
       ? `<div style="background:var(--primary-soft);border:1px solid var(--primary-border);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
@@ -344,6 +363,7 @@
       const isOpen = expandedChapters.has(ch.id);
       const corrW = ch.questions.length ? (cst.correct / ch.questions.length) * 100 : 0;
       const wrongW = ch.questions.length ? (cst.wrong / ch.questions.length) * 100 : 0;
+      const iconSvg = CHAPTER_ICONS[ch.id] || CHAPTER_ICONS.general;
       const topicsHtml = isOpen ? `<div class="topics-list">
         ${ch.topicList.map((tp) => {
           const tst = calcStats(tp.questions);
@@ -356,9 +376,12 @@
 
       return `<article class="chapter-card">
         <div class="chapter-top" data-act="toggle-chapter" data-ch="${esc(ch.id)}">
-          <div class="chapter-titles">
-            <h3 class="chapter-name-ar">${esc(ch.ar)}</h3>
-            <div class="chapter-name-en">${esc(ch.en)} • ${ch.topicList.length} مواضيع</div>
+          <div class="chapter-head-main">
+            <div class="chapter-ic-box" aria-hidden="true">${iconSvg}</div>
+            <div class="chapter-titles">
+              <h3 class="chapter-name-ar">${esc(ch.ar)}</h3>
+              <div class="chapter-name-en">${esc(ch.en)} • ${ch.topicList.length} مواضيع</div>
+            </div>
           </div>
           <span class="chapter-badge tabular">${ch.questions.length}</span>
         </div>
@@ -396,6 +419,23 @@
             ${conflicts > 0 ? `<button type="button" class="btn btn-ghost" data-act="goto-conflicts">أسئلة فيها خلاف (${conflicts})</button>` : ''}
           </div>
         </div>
+
+        <div class="hero-ring-box">
+          <div class="acc-ring" aria-label="${ringLabel} ${ringDisplay}">
+            <svg viewBox="0 0 120 120">
+              <circle class="acc-ring-bg" cx="60" cy="60" r="${ringRadius}"/>
+              <circle class="acc-ring-fg" cx="60" cy="60" r="${ringRadius}" stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffset.toFixed(1)}"/>
+            </svg>
+            <div class="acc-ring-center">
+              <span class="acc-ring-val tabular">${ringDisplay}</span>
+              <span class="acc-ring-lbl">${ringLabel}</span>
+            </div>
+          </div>
+          <svg class="ecg-strip" viewBox="0 0 140 28" fill="none" aria-hidden="true">
+            <path d="M0 15 H28 L35 15 L41 6 L48 24 L56 2 L64 20 L70 15 H96 L102 10 L108 15 H140" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
         <div class="stats-grid">
           <div class="stat-tile">
             <div class="stat-val teal">${QUESTIONS.length}</div>
@@ -1275,6 +1315,8 @@
   function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     try { localStorage.setItem(THEME_KEY, t); } catch (_) {}
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#0A0D12' : '#F4F7FA');
     const icon = document.getElementById('themeIcon');
     if (icon) {
       icon.innerHTML = t === 'dark'
@@ -1336,11 +1378,11 @@
     });
   }
 
-  // Boot
+  // Boot (default to Style 6 Obsidian Dark)
   (async () => {
-    let savedTheme = 'light';
+    let savedTheme = 'dark';
     try {
-      savedTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
     } catch (_) {}
     applyTheme(savedTheme);
     updateNet();
