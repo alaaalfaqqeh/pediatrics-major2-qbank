@@ -2,10 +2,10 @@ const CACHE_NAME = 'peds-qbank-v3.0.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './data.js',
-  './firebase-config.js',
-  './app.js',
+  './styles.css?v=3.0.0',
+  './data.js?v=3.0.0',
+  './firebase-config.js?v=3.0.0',
+  './app.js?v=3.0.0',
   './manifest.webmanifest',
   './icons/icon.svg'
 ];
