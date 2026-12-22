@@ -147,9 +147,8 @@ a { color: var(--primary); text-decoration: none; }
   top: 0;
   z-index: 40;
   background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -348,7 +347,9 @@ a { color: var(--primary); text-decoration: none; }
 .hero-summary::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), rgba(16, 185, 129, 0.45), transparent);
 }
@@ -416,7 +417,10 @@ a { color: var(--primary); text-decoration: none; }
 
 .acc-ring-center {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1194,7 +1198,10 @@ a { color: var(--primary); text-decoration: none; }
 /* Modal */
 .modal-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 80;
   background: rgba(5, 8, 14, 0.72);
   display: flex;

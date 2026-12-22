@@ -55,39 +55,61 @@
     });
   }
 
+  function merge() {
+    var out = {};
+    for (var i = 0; i < arguments.length; i++) {
+      var src = arguments[i];
+      if (!src || typeof src !== 'object') continue;
+      for (var k in src) {
+        if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+      }
+    }
+    return out;
+  }
+
   function loadFromLocalStorage() {
     try {
-      const raw = localStorage.getItem(LS_KEY);
+      var raw = localStorage.getItem(LS_KEY);
       if (raw) {
-        return { ...defaultProgress(), ...JSON.parse(raw) };
+        return merge(defaultProgress(), JSON.parse(raw));
       }
     } catch (_) {}
     return defaultProgress();
   }
 
-  async function loadProgress() {
-    try {
-      idbInstance = await openIDB();
-      const val = await new Promise((resolve, reject) => {
-        let settled = false;
-        const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('idb-read-timeout')); } }, 700);
+  function loadProgress(cb) {
+    if (typeof Promise === 'undefined' || !('indexedDB' in window)) {
+      storageEngine = 'localStorage';
+      cb(loadFromLocalStorage());
+      return;
+    }
+    openIDB().then(function (db) {
+      idbInstance = db;
+      return new Promise(function (resolve, reject) {
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (!settled) { settled = true; reject(new Error('idb-read-timeout')); }
+        }, 700);
         try {
-          const tx = idbInstance.transaction(DB_STORE, 'readonly');
-          const req = tx.objectStore(DB_STORE).get(STATE_KEY);
-          req.onsuccess = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
-          req.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
+          var tx = idbInstance.transaction(DB_STORE, 'readonly');
+          var req = tx.objectStore(DB_STORE).get(STATE_KEY);
+          req.onsuccess = function () { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
+          req.onerror = function () { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
         } catch (err) {
           if (!settled) { settled = true; clearTimeout(timer); reject(err); }
         }
       });
+    }).then(function (val) {
       storageEngine = 'IndexedDB';
       if (val && typeof val === 'object') {
-        return { ...defaultProgress(), ...val };
+        cb(merge(defaultProgress(), val));
+      } else {
+        cb(loadFromLocalStorage());
       }
-    } catch (_) {
+    }, function () {
       storageEngine = 'localStorage';
-    }
-    return loadFromLocalStorage();
+      cb(loadFromLocalStorage());
+    });
   }
 
   function saveProgress() {
@@ -908,6 +930,7 @@
     else if (currentView === 'history') html = renderHistoryView();
     else if (currentView === 'quiz') html = renderQuizView();
     else if (currentView === 'results') html = renderResultsView();
+    root.setAttribute('data-ready', '1');
     root.innerHTML = html;
 
     // Bind dynamic search/select inputs in browse view
@@ -1164,7 +1187,7 @@
       render();
     } else if (act === 'resume-session') {
       if (progress.activeSession) {
-        quiz = { ...progress.activeSession, showPalette: false };
+        quiz = merge(progress.activeSession, { showPalette: false });
         startTimerIfNeeded();
         goView('quiz');
       }
@@ -1295,13 +1318,11 @@
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
-        progress = {
-          ...defaultProgress(),
-          ...parsed,
-          answers: { ...progress.answers, ...(parsed.answers || {}) },
-          bookmarks: { ...progress.bookmarks, ...(parsed.bookmarks || {}) },
+        progress = merge(defaultProgress(), parsed, {
+          answers: merge(progress.answers, parsed.answers || {}),
+          bookmarks: merge(progress.bookmarks, parsed.bookmarks || {}),
           history: Array.isArray(parsed.history) ? parsed.history : progress.history
-        };
+        });
         saveProgress();
         render();
         syncModal.classList.add('hidden');
@@ -1397,9 +1418,9 @@
     });
   }
 
-  // Boot (default to Style 6 Obsidian Dark; render immediately with zero IDB block)
-  (async () => {
-    let savedTheme = 'dark';
+  // Boot (default to Style 6 Obsidian Dark; universal ES5-safe async hydration)
+  (function () {
+    var savedTheme = 'dark';
     try {
       savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
     } catch (_) {}
@@ -1408,13 +1429,14 @@
     progress = loadFromLocalStorage();
     render();
     try {
-      const idbProg = await loadProgress();
-      if (idbProg && (idbProg.updatedAt || 0) > (progress.updatedAt || 0)) {
-        progress = idbProg;
-        if (currentView !== 'quiz') render();
-      } else {
-        updateHeaderCounts();
-      }
+      loadProgress(function (idbProg) {
+        if (idbProg && (idbProg.updatedAt || 0) > (progress.updatedAt || 0)) {
+          progress = idbProg;
+          if (currentView !== 'quiz') render();
+        } else {
+          updateHeaderCounts();
+        }
+      });
     } catch (_) {}
   })();
 })();

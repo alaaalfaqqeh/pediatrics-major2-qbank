@@ -158,9 +158,8 @@ a { color: var(--primary); text-decoration: none; }
   top: 0;
   z-index: 40;
   background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -359,7 +358,9 @@ a { color: var(--primary); text-decoration: none; }
 .hero-summary::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.55), rgba(16, 185, 129, 0.45), transparent);
 }
@@ -427,7 +428,10 @@ a { color: var(--primary); text-decoration: none; }
 
 .acc-ring-center {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1205,7 +1209,10 @@ a { color: var(--primary); text-decoration: none; }
 /* Modal */
 .modal-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 80;
   background: rgba(5, 8, 14, 0.72);
   display: flex;
@@ -1330,6 +1337,14 @@ a { color: var(--primary); text-decoration: none; }
 }
 
 </style>
+  <script>
+    window.addEventListener('error', function (e) {
+      var root = document.getElementById('viewRoot');
+      if (root && !root.getAttribute('data-ready')) {
+        root.innerHTML = '<div style="padding:20px;margin:16px;border-radius:12px;background:#2a1215;color:#fecaca;border:1px solid #ef4444;direction:ltr;text-align:left;font-family:monospace;font-size:13px;"><strong>Error loading app:</strong><br>' + (e.message || e.error || 'Unknown error') + (e.lineno ? ' (line ' + e.lineno + ')' : '') + '</div>';
+      }
+    });
+  </script>
 </head>
 <body>
   <header class="topbar">
@@ -1582,39 +1597,61 @@ window.PEDS_CLOUD_CONFIG = {
     });
   }
 
+  function merge() {
+    var out = {};
+    for (var i = 0; i < arguments.length; i++) {
+      var src = arguments[i];
+      if (!src || typeof src !== 'object') continue;
+      for (var k in src) {
+        if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+      }
+    }
+    return out;
+  }
+
   function loadFromLocalStorage() {
     try {
-      const raw = localStorage.getItem(LS_KEY);
+      var raw = localStorage.getItem(LS_KEY);
       if (raw) {
-        return { ...defaultProgress(), ...JSON.parse(raw) };
+        return merge(defaultProgress(), JSON.parse(raw));
       }
     } catch (_) {}
     return defaultProgress();
   }
 
-  async function loadProgress() {
-    try {
-      idbInstance = await openIDB();
-      const val = await new Promise((resolve, reject) => {
-        let settled = false;
-        const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('idb-read-timeout')); } }, 700);
+  function loadProgress(cb) {
+    if (typeof Promise === 'undefined' || !('indexedDB' in window)) {
+      storageEngine = 'localStorage';
+      cb(loadFromLocalStorage());
+      return;
+    }
+    openIDB().then(function (db) {
+      idbInstance = db;
+      return new Promise(function (resolve, reject) {
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (!settled) { settled = true; reject(new Error('idb-read-timeout')); }
+        }, 700);
         try {
-          const tx = idbInstance.transaction(DB_STORE, 'readonly');
-          const req = tx.objectStore(DB_STORE).get(STATE_KEY);
-          req.onsuccess = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
-          req.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
+          var tx = idbInstance.transaction(DB_STORE, 'readonly');
+          var req = tx.objectStore(DB_STORE).get(STATE_KEY);
+          req.onsuccess = function () { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
+          req.onerror = function () { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
         } catch (err) {
           if (!settled) { settled = true; clearTimeout(timer); reject(err); }
         }
       });
+    }).then(function (val) {
       storageEngine = 'IndexedDB';
       if (val && typeof val === 'object') {
-        return { ...defaultProgress(), ...val };
+        cb(merge(defaultProgress(), val));
+      } else {
+        cb(loadFromLocalStorage());
       }
-    } catch (_) {
+    }, function () {
       storageEngine = 'localStorage';
-    }
-    return loadFromLocalStorage();
+      cb(loadFromLocalStorage());
+    });
   }
 
   function saveProgress() {
@@ -2435,6 +2472,7 @@ window.PEDS_CLOUD_CONFIG = {
     else if (currentView === 'history') html = renderHistoryView();
     else if (currentView === 'quiz') html = renderQuizView();
     else if (currentView === 'results') html = renderResultsView();
+    root.setAttribute('data-ready', '1');
     root.innerHTML = html;
 
     // Bind dynamic search/select inputs in browse view
@@ -2691,7 +2729,7 @@ window.PEDS_CLOUD_CONFIG = {
       render();
     } else if (act === 'resume-session') {
       if (progress.activeSession) {
-        quiz = { ...progress.activeSession, showPalette: false };
+        quiz = merge(progress.activeSession, { showPalette: false });
         startTimerIfNeeded();
         goView('quiz');
       }
@@ -2822,13 +2860,11 @@ window.PEDS_CLOUD_CONFIG = {
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
-        progress = {
-          ...defaultProgress(),
-          ...parsed,
-          answers: { ...progress.answers, ...(parsed.answers || {}) },
-          bookmarks: { ...progress.bookmarks, ...(parsed.bookmarks || {}) },
+        progress = merge(defaultProgress(), parsed, {
+          answers: merge(progress.answers, parsed.answers || {}),
+          bookmarks: merge(progress.bookmarks, parsed.bookmarks || {}),
           history: Array.isArray(parsed.history) ? parsed.history : progress.history
-        };
+        });
         saveProgress();
         render();
         syncModal.classList.add('hidden');
@@ -2924,9 +2960,9 @@ window.PEDS_CLOUD_CONFIG = {
     });
   }
 
-  // Boot (default to Style 6 Obsidian Dark; render immediately with zero IDB block)
-  (async () => {
-    let savedTheme = 'dark';
+  // Boot (default to Style 6 Obsidian Dark; universal ES5-safe async hydration)
+  (function () {
+    var savedTheme = 'dark';
     try {
       savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
     } catch (_) {}
@@ -2935,13 +2971,14 @@ window.PEDS_CLOUD_CONFIG = {
     progress = loadFromLocalStorage();
     render();
     try {
-      const idbProg = await loadProgress();
-      if (idbProg && (idbProg.updatedAt || 0) > (progress.updatedAt || 0)) {
-        progress = idbProg;
-        if (currentView !== 'quiz') render();
-      } else {
-        updateHeaderCounts();
-      }
+      loadProgress(function (idbProg) {
+        if (idbProg && (idbProg.updatedAt || 0) > (progress.updatedAt || 0)) {
+          progress = idbProg;
+          if (currentView !== 'quiz') render();
+        } else {
+          updateHeaderCounts();
+        }
+      });
     } catch (_) {}
   })();
 })();
