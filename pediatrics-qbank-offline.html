@@ -1313,6 +1313,106 @@ a { color: var(--primary); text-decoration: none; }
   gap: 10px;
 }
 
+/* Leaderboard */
+.lb-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.lb-nick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.lb-nick-row .search-input {
+  max-width: 280px;
+}
+
+.lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lb-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: border-color 0.15s ease;
+}
+
+.lb-row.me {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.12);
+}
+
+.lb-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lb-rank {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+}
+
+.lb-rank.r1 { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.55); color: var(--amber-text); }
+.lb-rank.r2 { background: rgba(148, 163, 184, 0.18); border-color: rgba(203, 213, 225, 0.45); color: var(--ink); }
+.lb-rank.r3 { background: rgba(180, 83, 9, 0.18); border-color: rgba(217, 119, 6, 0.45); color: #f59e0b; }
+
+.lb-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-sub { font-size: 12px; color: var(--ink-muted); }
+
+.lb-stats {
+  text-align: left;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.lb-score {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--success-text);
+}
+
+.lb-acc { font-size: 11.5px; color: var(--ink-muted); }
+
 /* Responsive */
 @media (max-width: 960px) {
   .hero-summary { grid-template-columns: 1fr; text-align: right; }
@@ -1398,6 +1498,10 @@ a { color: var(--primary); text-decoration: none; }
       <button type="button" class="nav-tab" data-view="browse">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         البحث والتصفح <span class="tab-count" id="cntAll">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-view="leaderboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        المتصدرون
       </button>
       <button type="button" class="nav-tab" data-view="history">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
@@ -1493,8 +1597,12 @@ a { color: var(--primary); text-decoration: none; }
         يُحفظ كل تقدمك (الإجابات، العلامات المرجعية، وسجل الاختبارات) تلقائياً على هذا الجهاز ويعمل بدون إنترنت.
       </div>
 
-      <div id="cloudStatusBox" style="background:var(--primary-soft);border:1px solid var(--primary-border);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--primary)">
-        المزامنة السحابية (Firebase) جاهزة للتفعيل عند رفع النسخة الأونلاين عبر ملف <code class="ltr">firebase-config.js</code>.
+      <div id="cloudStatusBox" style="background:var(--primary-soft);border:1px solid var(--primary-border);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink-secondary)">
+        التسجيل اختياري: سجّل الدخول بـ Google لمزامنة تقدمك والظهور باسم مستعار في لوحة المتصدرين.
+      </div>
+
+      <div style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:12px;padding:10px 13px;font-size:12px;color:var(--ink-muted)">
+        <strong>التثبيت على الهاتف (أوفلاين):</strong> أندرويد Chrome ← القائمة (⋮) ← «تثبيت التطبيق». آيفون Safari ← مشاركة ← «إضافة إلى الشاشة الرئيسية».
       </div>
 
       <div style="display:flex;flex-direction:column;gap:8px">
@@ -1671,6 +1779,23 @@ window.PEDS_CLOUD_CONFIG = {
       try { window.pedsCloudPush(progress); } catch (_) {}
     }
   }
+
+  window.pedsGetProgress = function () {
+    return progress;
+  };
+  window.pedsCloudMerge = function (remote) {
+    if (!remote || typeof remote !== 'object') return;
+    progress = merge(defaultProgress(), progress, {
+      answers: merge(remote.answers || {}, progress.answers || {}),
+      bookmarks: merge(remote.bookmarks || {}, progress.bookmarks || {}),
+      history: (Array.isArray(remote.history) && remote.history.length > (progress.history || []).length)
+        ? remote.history.slice(-100)
+        : (progress.history || []),
+      updatedAt: Math.max(progress.updatedAt || 0, Number(remote.updatedAt || 0))
+    });
+    try { localStorage.setItem(LS_KEY, JSON.stringify(progress)); } catch (_) {}
+    if (currentView !== 'quiz') render();
+  };
 
   // App state
   let progress = defaultProgress();
@@ -2221,6 +2346,109 @@ window.PEDS_CLOUD_CONFIG = {
     `;
   }
 
+  let lbSort = 'correct'; // correct | accuracy
+  let cloudState = window.PEDS_CLOUD_STATE || { configured: false, signedIn: false, uid: null, nickname: '', loading: false, error: '', entries: [] };
+
+  window.pedsOnCloudStateChange = function (st) {
+    cloudState = st || cloudState;
+    if (currentView === 'leaderboard') render();
+  };
+
+  function renderLeaderboardView() {
+    const mySt = calcStats(QUESTIONS);
+    const configured = cloudState && cloudState.configured;
+    const signedIn = cloudState && cloudState.signedIn;
+    const entries = (cloudState && Array.isArray(cloudState.entries)) ? cloudState.entries.slice() : [];
+
+    let listHtml = '';
+    if (!configured) {
+      listHtml = `<div class="empty-state">
+        <strong style="display:block;font-size:15px;margin-bottom:6px;color:var(--ink)">لوحة المتصدرين متاحة في النسخة المتصلة بالإنترنت</strong>
+        أنت حالياً على نسخة الأوفلاين المستقلة — كل تقدمك محفوظ محلياً على جهازك (${mySt.answered} سؤال مجاب، ${mySt.correct} صحيح).
+      </div>`;
+    } else if (!signedIn) {
+      listHtml = `<div class="lb-card" style="text-align:center;align-items:center;padding:30px 20px">
+        <div style="font-size:17px;font-weight:800">انضم إلى لوحة المتصدرين</div>
+        <div style="font-size:13.5px;color:var(--ink-secondary);max-width:440px">
+          التسجيل اختياري تماماً — يمكنك متابعة الحل أوفلاين بدون أي حساب. عند تسجيل الدخول بـ Google، يمكنك اختيار <strong>اسم مستعار</strong> (دون إظهار إيميلك) لمزامنة تقدمك ومشاهدة ترتيب الطلاب.
+        </div>
+        <button type="button" class="btn btn-primary" data-act="lb-signin">تسجيل الدخول بـ Google (اختياري)</button>
+      </div>`;
+    } else {
+      let filtered = entries;
+      if (lbSort === 'accuracy') {
+        filtered = entries
+          .filter((e) => e.answeredCount >= 20)
+          .sort((a, b) => (b.accuracyPct - a.accuracyPct) || (b.correctCount - a.correctCount));
+      } else {
+        filtered = entries.sort((a, b) => (b.correctCount - a.correctCount) || (b.accuracyPct - a.accuracyPct));
+      }
+
+      const nickCard = `<div class="lb-card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <strong style="font-size:14.5px">الاسم المستعار في الترتيب</strong>
+            <div style="font-size:12px;color:var(--ink-muted)">يظهر هذا الاسم فقط للطلاب — لا يتم مشاركة إيميلك إطلاقاً.</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn btn-secondary btn-sm" data-act="lb-sync">مزامنة الآن</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="lb-signout">خروج</button>
+          </div>
+        </div>
+        <div class="lb-nick-row">
+          <input type="text" id="lbNickInput" class="search-input" maxlength="40" placeholder="اختر اسماً مستعاراً..." value="${esc(cloudState.nickname || '')}" />
+          <button type="button" class="btn btn-primary btn-sm" data-act="lb-save-nick">حفظ الاسم</button>
+        </div>
+      </div>`;
+
+      const sortBar = `<div class="chips-row">
+        <button type="button" class="chip ${lbSort === 'correct' ? 'active' : ''}" data-act="lb-sort" data-val="correct">حسب الإجابات الصحيحة</button>
+        <button type="button" class="chip ${lbSort === 'accuracy' ? 'active' : ''}" data-act="lb-sort" data-val="accuracy">حسب الدقة (20+ سؤال)</button>
+      </div>`;
+
+      let rowsHtml = '';
+      if (cloudState.loading && !filtered.length) {
+        rowsHtml = `<div class="empty-state">جاري تحميل لوحة المتصدرين...</div>`;
+      } else if (cloudState.error) {
+        rowsHtml = `<div class="empty-state">${esc(cloudState.error)}</div>`;
+      } else if (!filtered.length) {
+        rowsHtml = `<div class="empty-state">${lbSort === 'accuracy'
+          ? 'لا يوجد طلاب أكملوا 20 سؤالاً بعد في هذا الفلتر.'
+          : 'لا توجد نتائج بعد — حل بضعة أسئلة ثم اضغط «مزامنة الآن».'}</div>`;
+      } else {
+        rowsHtml = `<div class="lb-list">${filtered.map((item, idx) => {
+          const rank = idx + 1;
+          const rankCls = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
+          const isMe = cloudState.uid && item.uid === cloudState.uid;
+          return `<div class="lb-row ${isMe ? 'me' : ''}">
+            <div class="lb-left">
+              <div class="lb-rank ${rankCls} tabular">${rank}</div>
+              <div style="min-width:0">
+                <div class="lb-name">${esc(item.displayName)}${isMe ? ' <span class="badge badge-approved">أنت</span>' : ''}</div>
+                <div class="lb-sub tabular">تم حل ${item.answeredCount} من ${QUESTIONS.length} سؤال</div>
+              </div>
+            </div>
+            <div class="lb-stats tabular">
+              <div class="lb-score">${item.correctCount} صح</div>
+              <div class="lb-acc">الدقة: ${item.accuracyPct}%</div>
+            </div>
+          </div>`;
+        }).join('')}</div>`;
+      }
+      listHtml = nickCard + sortBar + rowsHtml;
+    }
+
+    return `
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">لوحة المتصدرين</h2>
+          <div class="section-sub">تقدمك الحالي محفوظ على جهازك: ${mySt.correct} صح من أصل ${mySt.answered} مجاب (${mySt.answered ? mySt.pctCorrect : 0}%)</div>
+        </div>
+      </div>
+      ${listHtml}
+    `;
+  }
+
   function renderHistoryView() {
     if (!progress.history.length) {
       return `<div class="empty-state">
@@ -2469,6 +2697,7 @@ window.PEDS_CLOUD_CONFIG = {
     else if (currentView === 'batches') html = renderBatchesView();
     else if (currentView === 'repeats') html = renderRepeatsView();
     else if (currentView === 'browse') html = renderBrowseView();
+    else if (currentView === 'leaderboard') html = renderLeaderboardView();
     else if (currentView === 'history') html = renderHistoryView();
     else if (currentView === 'quiz') html = renderQuizView();
     else if (currentView === 'results') html = renderResultsView();
@@ -2796,6 +3025,27 @@ window.PEDS_CLOUD_CONFIG = {
     } else if (act === 'set-res-filter') {
       resultReviewFilter = btn.dataset.val;
       render();
+    } else if (act === 'lb-signin') {
+      if (typeof window.pedsCloudSignIn === 'function') window.pedsCloudSignIn();
+    } else if (act === 'lb-signout') {
+      if (typeof window.pedsCloudSignOut === 'function') window.pedsCloudSignOut();
+    } else if (act === 'lb-sync') {
+      if (typeof window.pedsCloudSyncNow === 'function') {
+        showToast('جاري مزامنة التقدم...');
+        window.pedsCloudSyncNow();
+      }
+    } else if (act === 'lb-sort') {
+      lbSort = btn.dataset.val === 'accuracy' ? 'accuracy' : 'correct';
+      render();
+    } else if (act === 'lb-save-nick') {
+      const inp = document.getElementById('lbNickInput');
+      const val = inp ? inp.value : '';
+      if (typeof window.pedsCloudSaveNickname === 'function') {
+        window.pedsCloudSaveNickname(val).then(function (r) {
+          if (r && r.ok) showToast('تم حفظ الاسم المستعار');
+          else showToast((r && r.error) || 'أدخل اسماً من حرفين على الأقل');
+        });
+      }
     }
   });
 
@@ -2860,10 +3110,29 @@ window.PEDS_CLOUD_CONFIG = {
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
-        progress = merge(defaultProgress(), parsed, {
-          answers: merge(progress.answers, parsed.answers || {}),
-          bookmarks: merge(progress.bookmarks, parsed.bookmarks || {}),
-          history: Array.isArray(parsed.history) ? parsed.history : progress.history
+        const cleanAns = {};
+        if (parsed.answers && typeof parsed.answers === 'object') {
+          Object.keys(parsed.answers).slice(0, 1500).forEach(function (k) {
+            const v = parsed.answers[k];
+            if (/^Q\d{1,4}$/.test(k) && v && typeof v === 'object' && /^[A-E]$/.test(v.chosen)) {
+              cleanAns[k] = { chosen: v.chosen, correct: Boolean(v.correct), ts: Number(v.ts) >= 0 ? Math.floor(Number(v.ts)) : Date.now() };
+            }
+          });
+        }
+        const cleanBm = {};
+        if (parsed.bookmarks && typeof parsed.bookmarks === 'object') {
+          Object.keys(parsed.bookmarks).slice(0, 1500).forEach(function (k) {
+            if (/^Q\d{1,4}$/.test(k) && parsed.bookmarks[k]) cleanBm[k] = true;
+          });
+        }
+        const cleanHist = Array.isArray(parsed.history) ? parsed.history.slice(-100).filter(function (h) {
+          return h && typeof h === 'object';
+        }) : progress.history;
+        progress = merge(defaultProgress(), {
+          answers: merge(progress.answers, cleanAns),
+          bookmarks: merge(progress.bookmarks, cleanBm),
+          history: cleanHist,
+          updatedAt: Date.now()
         });
         saveProgress();
         render();
@@ -2984,5 +3253,6 @@ window.PEDS_CLOUD_CONFIG = {
 })();
 
 </script>
+  
 </body>
 </html>

@@ -696,6 +696,109 @@
     `;
   }
 
+  let lbSort = 'correct'; // correct | accuracy
+  let cloudState = window.PEDS_CLOUD_STATE || { configured: false, signedIn: false, uid: null, nickname: '', loading: false, error: '', entries: [] };
+
+  window.pedsOnCloudStateChange = function (st) {
+    cloudState = st || cloudState;
+    if (currentView === 'leaderboard') render();
+  };
+
+  function renderLeaderboardView() {
+    const mySt = calcStats(QUESTIONS);
+    const configured = cloudState && cloudState.configured;
+    const signedIn = cloudState && cloudState.signedIn;
+    const entries = (cloudState && Array.isArray(cloudState.entries)) ? cloudState.entries.slice() : [];
+
+    let listHtml = '';
+    if (!configured) {
+      listHtml = `<div class="empty-state">
+        <strong style="display:block;font-size:15px;margin-bottom:6px;color:var(--ink)">لوحة المتصدرين متاحة في النسخة المتصلة بالإنترنت</strong>
+        أنت حالياً على نسخة الأوفلاين المستقلة — كل تقدمك محفوظ محلياً على جهازك (${mySt.answered} سؤال مجاب، ${mySt.correct} صحيح).
+      </div>`;
+    } else if (!signedIn) {
+      listHtml = `<div class="lb-card" style="text-align:center;align-items:center;padding:30px 20px">
+        <div style="font-size:17px;font-weight:800">انضم إلى لوحة المتصدرين</div>
+        <div style="font-size:13.5px;color:var(--ink-secondary);max-width:440px">
+          التسجيل اختياري تماماً — يمكنك متابعة الحل أوفلاين بدون أي حساب. عند تسجيل الدخول بـ Google، يمكنك اختيار <strong>اسم مستعار</strong> (دون إظهار إيميلك) لمزامنة تقدمك ومشاهدة ترتيب الطلاب.
+        </div>
+        <button type="button" class="btn btn-primary" data-act="lb-signin">تسجيل الدخول بـ Google (اختياري)</button>
+      </div>`;
+    } else {
+      let filtered = entries;
+      if (lbSort === 'accuracy') {
+        filtered = entries
+          .filter((e) => e.answeredCount >= 20)
+          .sort((a, b) => (b.accuracyPct - a.accuracyPct) || (b.correctCount - a.correctCount));
+      } else {
+        filtered = entries.sort((a, b) => (b.correctCount - a.correctCount) || (b.accuracyPct - a.accuracyPct));
+      }
+
+      const nickCard = `<div class="lb-card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <strong style="font-size:14.5px">الاسم المستعار في الترتيب</strong>
+            <div style="font-size:12px;color:var(--ink-muted)">يظهر هذا الاسم فقط للطلاب — لا يتم مشاركة إيميلك إطلاقاً.</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn btn-secondary btn-sm" data-act="lb-sync">مزامنة الآن</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="lb-signout">خروج</button>
+          </div>
+        </div>
+        <div class="lb-nick-row">
+          <input type="text" id="lbNickInput" class="search-input" maxlength="40" placeholder="اختر اسماً مستعاراً..." value="${esc(cloudState.nickname || '')}" />
+          <button type="button" class="btn btn-primary btn-sm" data-act="lb-save-nick">حفظ الاسم</button>
+        </div>
+      </div>`;
+
+      const sortBar = `<div class="chips-row">
+        <button type="button" class="chip ${lbSort === 'correct' ? 'active' : ''}" data-act="lb-sort" data-val="correct">حسب الإجابات الصحيحة</button>
+        <button type="button" class="chip ${lbSort === 'accuracy' ? 'active' : ''}" data-act="lb-sort" data-val="accuracy">حسب الدقة (20+ سؤال)</button>
+      </div>`;
+
+      let rowsHtml = '';
+      if (cloudState.loading && !filtered.length) {
+        rowsHtml = `<div class="empty-state">جاري تحميل لوحة المتصدرين...</div>`;
+      } else if (cloudState.error) {
+        rowsHtml = `<div class="empty-state">${esc(cloudState.error)}</div>`;
+      } else if (!filtered.length) {
+        rowsHtml = `<div class="empty-state">${lbSort === 'accuracy'
+          ? 'لا يوجد طلاب أكملوا 20 سؤالاً بعد في هذا الفلتر.'
+          : 'لا توجد نتائج بعد — حل بضعة أسئلة ثم اضغط «مزامنة الآن».'}</div>`;
+      } else {
+        rowsHtml = `<div class="lb-list">${filtered.map((item, idx) => {
+          const rank = idx + 1;
+          const rankCls = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
+          const isMe = cloudState.uid && item.uid === cloudState.uid;
+          return `<div class="lb-row ${isMe ? 'me' : ''}">
+            <div class="lb-left">
+              <div class="lb-rank ${rankCls} tabular">${rank}</div>
+              <div style="min-width:0">
+                <div class="lb-name">${esc(item.displayName)}${isMe ? ' <span class="badge badge-approved">أنت</span>' : ''}</div>
+                <div class="lb-sub tabular">تم حل ${item.answeredCount} من ${QUESTIONS.length} سؤال</div>
+              </div>
+            </div>
+            <div class="lb-stats tabular">
+              <div class="lb-score">${item.correctCount} صح</div>
+              <div class="lb-acc">الدقة: ${item.accuracyPct}%</div>
+            </div>
+          </div>`;
+        }).join('')}</div>`;
+      }
+      listHtml = nickCard + sortBar + rowsHtml;
+    }
+
+    return `
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">لوحة المتصدرين</h2>
+          <div class="section-sub">تقدمك الحالي محفوظ على جهازك: ${mySt.correct} صح من أصل ${mySt.answered} مجاب (${mySt.answered ? mySt.pctCorrect : 0}%)</div>
+        </div>
+      </div>
+      ${listHtml}
+    `;
+  }
+
   function renderHistoryView() {
     if (!progress.history.length) {
       return `<div class="empty-state">
@@ -944,6 +1047,7 @@
     else if (currentView === 'batches') html = renderBatchesView();
     else if (currentView === 'repeats') html = renderRepeatsView();
     else if (currentView === 'browse') html = renderBrowseView();
+    else if (currentView === 'leaderboard') html = renderLeaderboardView();
     else if (currentView === 'history') html = renderHistoryView();
     else if (currentView === 'quiz') html = renderQuizView();
     else if (currentView === 'results') html = renderResultsView();
@@ -1271,6 +1375,27 @@
     } else if (act === 'set-res-filter') {
       resultReviewFilter = btn.dataset.val;
       render();
+    } else if (act === 'lb-signin') {
+      if (typeof window.pedsCloudSignIn === 'function') window.pedsCloudSignIn();
+    } else if (act === 'lb-signout') {
+      if (typeof window.pedsCloudSignOut === 'function') window.pedsCloudSignOut();
+    } else if (act === 'lb-sync') {
+      if (typeof window.pedsCloudSyncNow === 'function') {
+        showToast('جاري مزامنة التقدم...');
+        window.pedsCloudSyncNow();
+      }
+    } else if (act === 'lb-sort') {
+      lbSort = btn.dataset.val === 'accuracy' ? 'accuracy' : 'correct';
+      render();
+    } else if (act === 'lb-save-nick') {
+      const inp = document.getElementById('lbNickInput');
+      const val = inp ? inp.value : '';
+      if (typeof window.pedsCloudSaveNickname === 'function') {
+        window.pedsCloudSaveNickname(val).then(function (r) {
+          if (r && r.ok) showToast('تم حفظ الاسم المستعار');
+          else showToast((r && r.error) || 'أدخل اسماً من حرفين على الأقل');
+        });
+      }
     }
   });
 
@@ -1335,10 +1460,29 @@
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
-        progress = merge(defaultProgress(), parsed, {
-          answers: merge(progress.answers, parsed.answers || {}),
-          bookmarks: merge(progress.bookmarks, parsed.bookmarks || {}),
-          history: Array.isArray(parsed.history) ? parsed.history : progress.history
+        const cleanAns = {};
+        if (parsed.answers && typeof parsed.answers === 'object') {
+          Object.keys(parsed.answers).slice(0, 1500).forEach(function (k) {
+            const v = parsed.answers[k];
+            if (/^Q\d{1,4}$/.test(k) && v && typeof v === 'object' && /^[A-E]$/.test(v.chosen)) {
+              cleanAns[k] = { chosen: v.chosen, correct: Boolean(v.correct), ts: Number(v.ts) >= 0 ? Math.floor(Number(v.ts)) : Date.now() };
+            }
+          });
+        }
+        const cleanBm = {};
+        if (parsed.bookmarks && typeof parsed.bookmarks === 'object') {
+          Object.keys(parsed.bookmarks).slice(0, 1500).forEach(function (k) {
+            if (/^Q\d{1,4}$/.test(k) && parsed.bookmarks[k]) cleanBm[k] = true;
+          });
+        }
+        const cleanHist = Array.isArray(parsed.history) ? parsed.history.slice(-100).filter(function (h) {
+          return h && typeof h === 'object';
+        }) : progress.history;
+        progress = merge(defaultProgress(), {
+          answers: merge(progress.answers, cleanAns),
+          bookmarks: merge(progress.bookmarks, cleanBm),
+          history: cleanHist,
+          updatedAt: Date.now()
         });
         saveProgress();
         render();

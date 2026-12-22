@@ -1,11 +1,11 @@
-const CACHE_NAME = 'peds-qbank-v3.1.0';
+const CACHE_NAME = 'peds-qbank-v4.0.0';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=3.0.0',
-  './data.js?v=3.1.0',
-  './firebase-config.js?v=3.1.0',
-  './app.js?v=3.1.0',
+  './data.js?v=4.0.0',
+  './firebase-config.js?v=4.0.0',
+  './app.js?v=4.0.0',
   './manifest.webmanifest',
   './icons/icon.svg'
 ];

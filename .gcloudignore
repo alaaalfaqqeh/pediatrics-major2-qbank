@@ -1,9 +1,13 @@
 .git/
+.github/
 .gitignore
 .env*
 .firebaserc
 firestore.rules
 firebase-blueprint.json
+capacitor.config.json
+android/
+www/
 node_modules/.cache/
 .cache/
 *.log

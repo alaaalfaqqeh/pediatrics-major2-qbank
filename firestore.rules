@@ -1,22 +1,30 @@
 rules_version = '2';
 
 // Assumed Data Model:
-// Collection userProgress (ID: Firebase Auth UID) ->
-//   fields:
-//     ownerId: string (required, immutable, must equal request.auth.uid and userId)
-//     answers: map (required, size <= 1500) - map of questionId to answer record
-//     bookmarks: map (required, size <= 1500) - map of questionId to boolean
-//     history: list (required, size <= 100) - recent quiz attempt summaries
-//     updatedAt: number (required, >= 0) - client epoch milliseconds
-//     createdAt: timestamp (required, immutable)
+// 1. Collection userProgress (ID: Firebase Auth UID) ->
+//    fields:
+//      ownerId: string (required, immutable, == request.auth.uid == userId, 1..128 chars)
+//      answers: map (required, size <= 1500) - client-sanitized map of questionId -> answer record
+//      bookmarks: map (required, size <= 1500) - client-sanitized map of questionId -> bool
+//      history: list (required, size <= 100) - recent quiz attempt summaries
+//      updatedAt: int (required, >= 0, <= request.time.toMillis() + 86400000)
+//      createdAt: timestamp (required, immutable, == request.time on create)
+//    Note: Firestore rules cannot iterate arbitrary map keys; client code strictly sanitizes inner entries before writing.
+//
+// 2. Collection leaderboard (ID: Firebase Auth UID, strictly PII-free - NO email/phone/photoURL) ->
+//    fields:
+//      ownerId: string (required, immutable, == request.auth.uid == userId, 1..128 chars)
+//      displayName: string (required, 2..40 chars) - student-chosen nickname
+//      answeredCount: int (required, 0..1500)
+//      correctCount: int (required, 0..1500, <= answeredCount)
+//      accuracyPct: int (required, 0..100)
+//      updatedAt: int (required, >= 0, <= request.time.toMillis() + 86400000)
+//      createdAt: timestamp (required, immutable, == request.time on create)
 //
 // Access Matrix:
-// Collection userProgress/{userId} ->
-//   get: owner only (isOwner(userId))
-//   list: owner only (isOwner(userId) && resource.data.ownerId == request.auth.uid)
-//   create: owner only (isOwner(userId) && ownerId == userId && isValidProgress(data))
-//   update: owner only (isOwner(userId) && isValidProgress(data) && immutable ownerId/createdAt)
-//   delete: owner only (isOwner(userId))
+// - /userProgress/{userId}: get/create/update/delete by owner only; list denied (unused query surface).
+// - /leaderboard/{userId}: get/list by any authenticated user (PII-free); create/update/delete by owner only.
+// - All other paths: denied.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -28,21 +36,27 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
     }
 
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
     }
 
     function areImmutableFieldsUnchanged(fields) {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
+    function isValidTimestampMs(val) {
+      return val is int
+        && val >= 0
+        && val <= request.time.toMillis() + 86400000;
+    }
+
     function isValidProgress(data) {
-      return hasRequiredFields(['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
-        && hasOnlyAllowedFields(['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
+      return hasRequiredFields(data, ['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
+        && hasOnlyAllowedFields(data, ['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
         && data.ownerId is string
         && data.ownerId.size() > 0
         && data.ownerId.size() <= 128
@@ -52,14 +66,35 @@ service cloud.firestore {
         && data.bookmarks.size() <= 1500
         && data.history is list
         && data.history.size() <= 100
-        && data.updatedAt is number
-        && data.updatedAt >= 0
+        && isValidTimestampMs(data.updatedAt)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboard(data) {
+      return hasRequiredFields(data, ['ownerId', 'displayName', 'answeredCount', 'correctCount', 'accuracyPct', 'updatedAt', 'createdAt'])
+        && hasOnlyAllowedFields(data, ['ownerId', 'displayName', 'answeredCount', 'correctCount', 'accuracyPct', 'updatedAt', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.displayName is string
+        && data.displayName.size() >= 2
+        && data.displayName.size() <= 40
+        && data.answeredCount is int
+        && data.answeredCount >= 0
+        && data.answeredCount <= 1500
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= data.answeredCount
+        && data.accuracyPct is int
+        && data.accuracyPct >= 0
+        && data.accuracyPct <= 100
+        && isValidTimestampMs(data.updatedAt)
         && data.createdAt is timestamp;
     }
 
     match /userProgress/{userId} {
       allow get: if isOwner(userId);
-      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow list: if false;
       allow create: if isOwner(userId)
         && request.resource.data.ownerId == userId
         && request.resource.data.ownerId == request.auth.uid
@@ -69,6 +104,21 @@ service cloud.firestore {
         && resource.data.ownerId == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
         && isValidProgress(request.resource.data);
+      allow delete: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /leaderboard/{userId} {
+      allow get, list: if isAuthenticated();
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidLeaderboard(request.resource.data);
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidLeaderboard(request.resource.data);
       allow delete: if isOwner(userId)
         && resource.data.ownerId == request.auth.uid;
     }

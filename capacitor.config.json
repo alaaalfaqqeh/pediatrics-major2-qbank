@@ -1,0 +1,14 @@
+{
+  "appId": "com.alaaalfaqqeh.pediatricsm2",
+  "appName": "أطفال M2",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "backgroundColor": "#0A0D12",
+    "allowMixedContent": false
+  }
+}

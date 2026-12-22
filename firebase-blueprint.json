@@ -2,7 +2,7 @@
   "entities": {
     "UserProgress": {
       "title": "User Progress",
-      "description": "Per-student saved quiz progress, bookmarks, and attempt history for the Pediatrics Major 2 QBank.",
+      "description": "Private per-student saved quiz progress, bookmarks, and attempt history for the Pediatrics Major 2 QBank.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -11,33 +11,72 @@
         },
         "answers": {
           "type": "object",
-          "description": "Map of questionId -> { chosen, correct, ts }."
+          "description": "Map of questionId -> { chosen, correct, ts } (up to 1500 keys)."
         },
         "bookmarks": {
           "type": "object",
-          "description": "Map of questionId -> true."
+          "description": "Map of questionId -> true (up to 1500 keys)."
         },
         "history": {
           "type": "array",
           "description": "List of up to 100 recent quiz attempt summary objects."
         },
         "updatedAt": {
-          "type": "number",
+          "type": "integer",
           "description": "Epoch millisecond timestamp of last progress update."
         },
         "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server timestamp when the document was first created."
+          "type": "object",
+          "description": "Firestore server timestamp when the document was first created."
         }
       },
       "required": ["ownerId", "answers", "bookmarks", "history", "updatedAt", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "Leaderboard Entry",
+      "description": "PII-free public study progress summary displayed on the student leaderboard (no email, phone, or private metadata).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the entry owner (immutable)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student-chosen nickname shown on the leaderboard (2 to 40 chars)."
+        },
+        "answeredCount": {
+          "type": "integer",
+          "description": "Total unique questions answered (0 to 1500)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Total unique questions answered correctly (0 to answeredCount)."
+        },
+        "accuracyPct": {
+          "type": "integer",
+          "description": "Rounded accuracy percentage (0 to 100)."
+        },
+        "updatedAt": {
+          "type": "integer",
+          "description": "Epoch millisecond timestamp of last sync."
+        },
+        "createdAt": {
+          "type": "object",
+          "description": "Firestore server timestamp when the entry was first created."
+        }
+      },
+      "required": ["ownerId", "displayName", "answeredCount", "correctCount", "accuracyPct", "updatedAt", "createdAt"]
     }
   },
   "firestore": {
     "/userProgress/{userId}": {
       "schema": "UserProgress",
       "description": "Private progress document owned strictly by the authenticated user matching userId."
+    },
+    "/leaderboard/{userId}": {
+      "schema": "LeaderboardEntry",
+      "description": "PII-free leaderboard entry readable by authenticated students and writable only by its owner."
     }
   }
 }
