@@ -1,0 +1,21 @@
+{
+  "name": "بنك أسئلة الأطفال — Major 2",
+  "short_name": "أطفال M2",
+  "description": "بنك أسئلة MCQ مجمّع ومنقّح حسب الشابتر والمرض والدفعة مع دعم العمل بدون إنترنت وحفظ التقدم",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#F7F8FA",
+  "theme_color": "#0F766E",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

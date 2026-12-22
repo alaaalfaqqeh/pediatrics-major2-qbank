@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F766E" />
+  <meta name="description" content="بنك أسئلة MCQ مجمّع ومنقّح لمادة الأطفال (Major 2) حسب الشابتر والمرض والدفعة مع دعم العمل بدون إنترنت وحفظ التقدم." />
+  <title>بنك أسئلة الأطفال — Major 2</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="btnHomeLogo" aria-label="العودة للرئيسية">
+        <div class="brand-icon" aria-hidden="true">M2</div>
+        <div class="brand-text" style="text-align:right">
+          <h1 class="brand-title">بنك أسئلة الأطفال — Major 2</h1>
+          <div class="brand-sub" id="brandSub">تجميعة الدفعات 1–6 + البكالوريوس</div>
+        </div>
+      </button>
+
+      <div class="topbar-actions">
+        <span class="net-pill" id="netPill" title="حالة الاتصال">
+          <span class="net-dot"></span>
+          <span class="net-label" id="netLabel">متصل</span>
+        </span>
+        <button type="button" class="icon-btn" id="btnSyncModal" title="حفظ التقدم والنسخ الاحتياطي">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-txt">التقدم</span>
+        </button>
+        <button type="button" class="icon-btn" id="btnTheme" aria-label="تبديل المظهر">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <nav class="nav-tabs" id="mainNav" aria-label="التنقل الرئيسي">
+      <button type="button" class="nav-tab active" data-view="chapters">الشباتر والمواضيع <span class="tab-count" id="cntChapters">9</span></button>
+      <button type="button" class="nav-tab" data-view="batches">الدفعات والاختبارات <span class="tab-count" id="cntBatches">17</span></button>
+      <button type="button" class="nav-tab" data-view="repeats">الأكثر تكراراً <span class="tab-count" id="cntRepeats">0</span></button>
+      <button type="button" class="nav-tab" data-view="browse">البحث والتصفح <span class="tab-count" id="cntAll">0</span></button>
+      <button type="button" class="nav-tab" data-view="history">السجل <span class="tab-count" id="cntHistory">0</span></button>
+    </nav>
+
+    <section id="viewRoot"></section>
+  </main>
+
+  <!-- Quiz Launch Modal -->
+  <div class="modal-backdrop hidden" id="launchModal" role="dialog" aria-modal="true" aria-labelledby="launchTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title" id="launchTitle">إعداد الاختبار</h2>
+        <button type="button" class="icon-btn" id="closeLaunchModal" aria-label="إغلاق">✕</button>
+      </div>
+      <div id="launchSubtitle" style="font-size:13.5px;color:var(--ink-secondary)"></div>
+
+      <div class="form-field">
+        <span class="form-label">نوع الاختبار</span>
+        <div class="mode-toggle-grid">
+          <button type="button" class="mode-card active" data-mode="tutor" id="modeTutorBtn">
+            <strong>مذاكرة فورية</strong>
+            <span>تظهر الإجابة الصح/الخطأ مباشرة بعد كل سؤال</span>
+          </button>
+          <button type="button" class="mode-card" data-mode="exam" id="modeExamBtn">
+            <strong>وضع امتحان كامل</strong>
+            <span>تحل جميع الأسئلة ثم تظهر النتيجة والتقرير</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="launchFilter">تصفية الأسئلة</label>
+        <select id="launchFilter" class="select-input">
+          <option value="all">جميع الأسئلة في هذا القسم</option>
+          <option value="unanswered">الأسئلة التي لم أجب عليها بعد</option>
+          <option value="wrong">الأسئلة التي أخطأت فيها سابقاً</option>
+          <option value="bookmarked">الأسئلة المحفوظة للمراجعة فقط</option>
+          <option value="repeated2">المتكررة (مرتان فأكثر) فقط</option>
+        </select>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-field">
+          <label class="form-label" for="launchCount">عدد الأسئلة</label>
+          <select id="launchCount" class="select-input">
+            <option value="all">الكل</option>
+            <option value="10">10 أسئلة</option>
+            <option value="20">20 سؤال</option>
+            <option value="30">30 سؤال</option>
+            <option value="50">50 سؤال</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="launchOrder">الترتيب</label>
+          <select id="launchOrder" class="select-input">
+            <option value="original">الأكثر تكراراً أولاً</option>
+            <option value="random">ترتيب عشوائي</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-field" id="timerField" style="display:none">
+        <label class="form-label" for="launchTimer">المؤقت الزمني (لوضع الامتحان)</label>
+        <select id="launchTimer" class="select-input">
+          <option value="0">بدون مؤقت</option>
+          <option value="1" selected>دقيقة لكل سؤال (تلقائي)</option>
+          <option value="15">15 دقيقة</option>
+          <option value="30">30 دقيقة</option>
+          <option value="60">60 دقيقة</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
+        <button type="button" class="btn btn-secondary" id="cancelLaunchBtn">إلغاء</button>
+        <button type="button" class="btn btn-primary" id="startQuizBtn">ابدأ الآن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress / Backup Modal -->
+  <div class="modal-backdrop hidden" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title" id="syncTitle">حفظ التقدم والنسخ الاحتياطي</h2>
+        <button type="button" class="icon-btn" id="closeSyncModal" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink-secondary)">
+        <strong>الحفظ المحلي نشط (<span id="storageEngineLabel">IndexedDB</span>)</strong><br />
+        يُحفظ كل تقدمك (الإجابات، العلامات المرجعية، وسجل الاختبارات) تلقائياً على هذا الجهاز ويعمل بدون إنترنت.
+      </div>
+
+      <div id="cloudStatusBox" style="background:var(--info-soft);border:1px solid var(--info-border);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--info)">
+        المزامنة السحابية (Firebase) جاهزة للتفعيل عند رفع النسخة الأونلاين عبر ملف <code class="ltr">firebase-config.js</code>.
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button type="button" class="btn btn-primary" id="btnExportJson">تصدير نسخة احتياطية للتقدم (JSON)</button>
+        <label class="btn btn-secondary" for="importFileInput" style="cursor:pointer">
+          استيراد نسخة احتياطية (JSON)
+          <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only" />
+        </label>
+        <button type="button" class="btn btn-danger" id="btnResetProgress">مسح جميع بيانات التقدم</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
