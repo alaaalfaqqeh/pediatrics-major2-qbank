@@ -146,6 +146,7 @@ a { color: var(--primary); text-decoration: none; }
   position: sticky;
   top: 0;
   z-index: 40;
+  background: var(--surface);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);

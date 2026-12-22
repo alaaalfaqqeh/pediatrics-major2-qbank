@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peds-qbank-v2.2.0';
+const CACHE_NAME = 'peds-qbank-v2.3.0';
 const ASSETS = [
   './',
   './index.html',

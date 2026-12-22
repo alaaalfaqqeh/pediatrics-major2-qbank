@@ -30,6 +30,14 @@
   function openIDB() {
     return new Promise((resolve, reject) => {
       if (!('indexedDB' in window)) return reject(new Error('no-idb'));
+      let settled = false;
+      const done = (fn, val) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(val);
+      };
+      const timer = setTimeout(() => done(reject, new Error('idb-timeout')), 700);
       try {
         const req = indexedDB.open(DB_NAME, 1);
         req.onupgradeneeded = () => {
@@ -38,22 +46,39 @@
             db.createObjectStore(DB_STORE);
           }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error || new Error('idb-error'));
+        req.onsuccess = () => done(resolve, req.result);
+        req.onerror = () => done(reject, req.error || new Error('idb-error'));
+        req.onblocked = () => done(reject, new Error('idb-blocked'));
       } catch (err) {
-        reject(err);
+        done(reject, err);
       }
     });
+  }
+
+  function loadFromLocalStorage() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        return { ...defaultProgress(), ...JSON.parse(raw) };
+      }
+    } catch (_) {}
+    return defaultProgress();
   }
 
   async function loadProgress() {
     try {
       idbInstance = await openIDB();
       const val = await new Promise((resolve, reject) => {
-        const tx = idbInstance.transaction(DB_STORE, 'readonly');
-        const req = tx.objectStore(DB_STORE).get(STATE_KEY);
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        let settled = false;
+        const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('idb-read-timeout')); } }, 700);
+        try {
+          const tx = idbInstance.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).get(STATE_KEY);
+          req.onsuccess = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(req.result); } };
+          req.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(req.error); } };
+        } catch (err) {
+          if (!settled) { settled = true; clearTimeout(timer); reject(err); }
+        }
       });
       storageEngine = 'IndexedDB';
       if (val && typeof val === 'object') {
@@ -62,13 +87,7 @@
     } catch (_) {
       storageEngine = 'localStorage';
     }
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (raw) {
-        return { ...defaultProgress(), ...JSON.parse(raw) };
-      }
-    } catch (_) {}
-    return defaultProgress();
+    return loadFromLocalStorage();
   }
 
   function saveProgress() {
@@ -1378,7 +1397,7 @@
     });
   }
 
-  // Boot (default to Style 6 Obsidian Dark)
+  // Boot (default to Style 6 Obsidian Dark; render immediately with zero IDB block)
   (async () => {
     let savedTheme = 'dark';
     try {
@@ -1386,7 +1405,16 @@
     } catch (_) {}
     applyTheme(savedTheme);
     updateNet();
-    progress = await loadProgress();
+    progress = loadFromLocalStorage();
     render();
+    try {
+      const idbProg = await loadProgress();
+      if (idbProg && (idbProg.updatedAt || 0) > (progress.updatedAt || 0)) {
+        progress = idbProg;
+        if (currentView !== 'quiz') render();
+      } else {
+        updateHeaderCounts();
+      }
+    } catch (_) {}
   })();
 })();
