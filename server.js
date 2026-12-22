@@ -19,7 +19,8 @@ const MIME = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.apk': 'application/vnd.android.package-archive'
 };
 
 // Public static files allowlist (never serve server code, config dotfiles, or git history)
@@ -34,6 +35,7 @@ const ALLOWED_FILES = new Set([
   '/sw.js',
   '/manifest.webmanifest',
   '/pediatrics-qbank-offline.html',
+  '/pediatrics-major2-qbank.apk',
   '/icons/icon.svg'
 ]);
 
@@ -98,6 +100,9 @@ const server = http.createServer((req, res) => {
       headers['Cache-Control'] = 'no-cache';
     } else if (pathname === '/pediatrics-qbank-offline.html') {
       headers['Content-Disposition'] = 'inline; filename="pediatrics-qbank-offline.html"';
+      headers['Cache-Control'] = 'public, max-age=300';
+    } else if (pathname === '/pediatrics-major2-qbank.apk') {
+      headers['Content-Disposition'] = 'attachment; filename="pediatrics-major2-qbank.apk"';
       headers['Cache-Control'] = 'public, max-age=300';
     } else {
       headers['Cache-Control'] = 'public, max-age=3600';
