@@ -1,0 +1,43 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "User Progress",
+      "description": "Per-student saved quiz progress, bookmarks, and attempt history for the Pediatrics Major 2 QBank.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student who owns this progress record."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Map of questionId -> { chosen, correct, ts }."
+        },
+        "bookmarks": {
+          "type": "object",
+          "description": "Map of questionId -> true."
+        },
+        "history": {
+          "type": "array",
+          "description": "List of up to 100 recent quiz attempt summary objects."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Epoch millisecond timestamp of last progress update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was first created."
+        }
+      },
+      "required": ["ownerId", "answers", "bookmarks", "history", "updatedAt", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/userProgress/{userId}": {
+      "schema": "UserProgress",
+      "description": "Private progress document owned strictly by the authenticated user matching userId."
+    }
+  }
+}

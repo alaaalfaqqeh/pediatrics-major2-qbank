@@ -1,0 +1,13 @@
+{
+  "name": "pediatrics-major2-qbank",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Pediatrics Major 2 MCQ Question Bank (PWA + Offline HTML + Cloud Run)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

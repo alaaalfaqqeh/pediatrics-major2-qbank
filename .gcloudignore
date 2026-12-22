@@ -1,0 +1,10 @@
+.git/
+.gitignore
+.env*
+.firebaserc
+firestore.rules
+firebase-blueprint.json
+node_modules/.cache/
+.cache/
+*.log
+README.md

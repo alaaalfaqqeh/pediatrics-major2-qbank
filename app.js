@@ -130,6 +130,23 @@
     }
   }
 
+  window.pedsGetProgress = function () {
+    return progress;
+  };
+  window.pedsCloudMerge = function (remote) {
+    if (!remote || typeof remote !== 'object') return;
+    progress = merge(defaultProgress(), progress, {
+      answers: merge(remote.answers || {}, progress.answers || {}),
+      bookmarks: merge(remote.bookmarks || {}, progress.bookmarks || {}),
+      history: (Array.isArray(remote.history) && remote.history.length > (progress.history || []).length)
+        ? remote.history.slice(-100)
+        : (progress.history || []),
+      updatedAt: Math.max(progress.updatedAt || 0, Number(remote.updatedAt || 0))
+    });
+    try { localStorage.setItem(LS_KEY, JSON.stringify(progress)); } catch (_) {}
+    if (currentView !== 'quiz') render();
+  };
+
   // App state
   let progress = defaultProgress();
   let currentView = 'chapters'; // chapters | batches | repeats | browse | history | quiz | results

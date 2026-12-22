@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection userProgress (ID: Firebase Auth UID) ->
+//   fields:
+//     ownerId: string (required, immutable, must equal request.auth.uid and userId)
+//     answers: map (required, size <= 1500) - map of questionId to answer record
+//     bookmarks: map (required, size <= 1500) - map of questionId to boolean
+//     history: list (required, size <= 100) - recent quiz attempt summaries
+//     updatedAt: number (required, >= 0) - client epoch milliseconds
+//     createdAt: timestamp (required, immutable)
+//
+// Access Matrix:
+// Collection userProgress/{userId} ->
+//   get: owner only (isOwner(userId))
+//   list: owner only (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+//   create: owner only (isOwner(userId) && ownerId == userId && isValidProgress(data))
+//   update: owner only (isOwner(userId) && isValidProgress(data) && immutable ownerId/createdAt)
+//   delete: owner only (isOwner(userId))
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidProgress(data) {
+      return hasRequiredFields(['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
+        && hasOnlyAllowedFields(['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.answers is map
+        && data.answers.size() <= 1500
+        && data.bookmarks is map
+        && data.bookmarks.size() <= 1500
+        && data.history is list
+        && data.history.size() <= 100
+        && data.updatedAt is number
+        && data.updatedAt >= 0
+        && data.createdAt is timestamp;
+    }
+
+    match /userProgress/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidProgress(request.resource.data);
+      allow update: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidProgress(request.resource.data);
+      allow delete: if isOwner(userId)
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,11 +1,11 @@
-const CACHE_NAME = 'peds-qbank-v3.0.0';
+const CACHE_NAME = 'peds-qbank-v3.1.0';
 const ASSETS = [
   './',
   './index.html',
   './styles.css?v=3.0.0',
-  './data.js?v=3.0.0',
-  './firebase-config.js?v=3.0.0',
-  './app.js?v=3.0.0',
+  './data.js?v=3.1.0',
+  './firebase-config.js?v=3.1.0',
+  './app.js?v=3.1.0',
   './manifest.webmanifest',
   './icons/icon.svg'
 ];
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = event.request.url || '';
   if (url.indexOf(self.location.origin) !== 0) return;
-  if (url.indexOf('pediatrics-qbank-offline.html') !== -1) {
+  if (url.indexOf('pediatrics-qbank-offline.html') !== -1 || url.indexOf('firebase-applet-config.json') !== -1) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
     );
