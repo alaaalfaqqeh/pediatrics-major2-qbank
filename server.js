@@ -27,12 +27,16 @@ const MIME = {
 const ALLOWED_FILES = new Set([
   '/index.html',
   '/styles.css',
+  '/nelson-embed.css',
   '/data.js',
+  '/nelson-data.js',
   '/firebase-config.js',
   '/firebase-applet-config.json',
+  '/nelson-embed.js',
   '/app.js',
   '/cloud-sync.js',
   '/sw.js',
+  '/version.json',
   '/manifest.webmanifest',
   '/pediatrics-qbank-offline.html',
   '/pediatrics-major2-qbank.apk',
@@ -96,7 +100,7 @@ const server = http.createServer((req, res) => {
       'Vary': 'Accept-Encoding'
     };
 
-    if (pathname === '/sw.js' || pathname === '/index.html') {
+    if (pathname === '/sw.js' || pathname === '/index.html' || pathname === '/version.json') {
       headers['Cache-Control'] = 'no-cache';
     } else if (pathname === '/pediatrics-qbank-offline.html') {
       headers['Content-Disposition'] = 'inline; filename="pediatrics-qbank-offline.html"';

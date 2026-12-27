@@ -149,7 +149,7 @@
 
   // App state
   let progress = defaultProgress();
-  let currentView = 'chapters'; // chapters | batches | repeats | browse | history | quiz | results
+  let currentView = 'hub'; // hub | nelson | chapters | batches | repeats | browse | history | quiz | results
   let expandedChapters = new Set();
   let launchContext = null;     // { title, subtitle, pool }
   let selectedMode = 'tutor';
@@ -345,16 +345,90 @@
     });
     const nav = document.getElementById('mainNav');
     if (nav) {
-      nav.style.display = (view === 'quiz' || view === 'results') ? 'none' : 'flex';
+      nav.style.display = (view === 'quiz' || view === 'results' || view === 'hub' || view === 'nelson') ? 'none' : 'flex';
     }
+    const vRoot = document.getElementById('viewRoot');
+    const nRoot = document.getElementById('nelsonRoot');
+    if (vRoot) vRoot.style.display = view === 'nelson' ? 'none' : '';
+    if (nRoot) nRoot.style.display = view === 'nelson' ? '' : 'none';
   }
 
   function goView(view) {
     stopTimer();
+    if (currentView === 'nelson' && view !== 'nelson' && window.NELSON_HUB) {
+      window.NELSON_HUB.unmount();
+    }
     currentView = view;
     setNavActive(view);
-    render();
+    if (view === 'nelson' && window.NELSON_HUB) {
+      window.NELSON_HUB.mount();
+    } else {
+      render();
+    }
     window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  window.pedsOpenHub = function () { goView('hub'); };
+
+  function renderHubView() {
+    var mTotal = QUESTIONS.length;
+    var mAns = Object.keys(progress.answers || {}).length;
+    var mOk = 0;
+    Object.keys(progress.answers || {}).forEach(function (k) {
+      if (progress.answers[k] && progress.answers[k].correct) mOk++;
+    });
+    var mPct = mTotal > 0 ? Math.round((mAns / mTotal) * 100) : 0;
+    var mAcc = mAns > 0 ? Math.round((mOk / mAns) * 100) : 0;
+
+    var nlSt = (window.NELSON_HUB && window.NELSON_HUB.getStats) ? window.NELSON_HUB.getStats() : { total: 1779, chapters: 35, withExp: 1535, answered: 0, acc: 0, pct: 0 };
+
+    return (
+      '<div class="hub-wrap">' +
+        '<section class="hub-hero">' +
+          '<span class="hub-pill">الإصدار 5.0.0 · يعمل بدون إنترنت</span>' +
+          '<h2 class="hub-title">اختر مجلد بنك الأسئلة</h2>' +
+          '<p class="hub-sub">تم جمع بنك «اختبارات الدفع» و«نماذج نيلسون» داخل تطبيق واحد — كل مجلد يحفظ تقدمه بشكل منفصل ومرتّب.</p>' +
+        '</section>' +
+        '<div class="hub-grid">' +
+          '<button type="button" class="hub-folder batches" id="btnOpenBatchesFolder">' +
+            '<div class="hub-folder-top">' +
+              '<div class="hub-folder-icon" aria-hidden="true">' +
+                '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="9" y1="14" x2="15" y2="14"/><line x1="9" y1="17" x2="13" y2="17"/></svg>' +
+              '</div>' +
+              '<span class="hub-tag">البنك الأول</span>' +
+            '</div>' +
+            '<h3 class="hub-folder-title">اختبارات الدفع</h3>' +
+            '<div class="hub-folder-en">Batch Exams · Major 2 (Batches 1–6 + Bachelor)</div>' +
+            '<p class="hub-folder-desc">جميع النماذج الأولى المضافة: الدفعات 1 إلى 6 + البكالوريوس والأسئلة التجريبية، مجمّعة حسب الشابتر والمرض مع كشف التكرار.</p>' +
+            '<div class="hub-folder-stats">' +
+              '<span class="hub-stat-pill">' + mTotal + ' MCQs</span>' +
+              '<span class="hub-stat-pill">17 Exams</span>' +
+              '<span class="hub-stat-pill">' + mAns + ' Solved (' + mAcc + '%)</span>' +
+            '</div>' +
+            '<div class="hub-progress"><div class="hub-progress-fill" style="width:' + mPct + '%"></div></div>' +
+            '<div class="hub-cta"><span>افتح اختبارات الدفع</span><span>←</span></div>' +
+          '</button>' +
+
+          '<button type="button" class="hub-folder nelson" id="btnOpenNelsonFolder">' +
+            '<div class="hub-folder-top">' +
+              '<div class="hub-folder-icon" aria-hidden="true">' +
+                '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="8" x2="16" y2="8"/><line x1="9" y1="12" x2="14" y2="12"/></svg>' +
+              '</div>' +
+              '<span class="hub-tag">جديد • تحديث 5.0</span>' +
+            '</div>' +
+            '<h3 class="hub-folder-title">نماذج نيلسون</h3>' +
+            '<div class="hub-folder-en">Nelson Textbook of Pediatrics · 20th Edition</div>' +
+            '<p class="hub-folder-desc">بنك أسئلة نيلسون الكامل موزّع على 35 شابتر رسمي مع شرح Nelson التفصيلي لأكثر من 1,500 سؤال وبحث شامل.</p>' +
+            '<div class="hub-folder-stats">' +
+              '<span class="hub-stat-pill">' + nlSt.total + ' MCQs</span>' +
+              '<span class="hub-stat-pill">' + nlSt.chapters + ' Chapters</span>' +
+              '<span class="hub-stat-pill">' + nlSt.answered + ' Solved (' + nlSt.acc + '%)</span>' +
+            '</div>' +
+            '<div class="hub-progress"><div class="hub-progress-fill" style="width:' + nlSt.pct + '%"></div></div>' +
+            '<div class="hub-cta"><span>افتح نماذج نيلسون</span><span>←</span></div>' +
+          '</button>' +
+        '</div>' +
+      '</div>'
+    );
   }
 
   // Badge helper
@@ -1043,7 +1117,8 @@
     const root = document.getElementById('viewRoot');
     if (!root) return;
     let html = '';
-    if (currentView === 'chapters') html = renderChaptersView();
+    if (currentView === 'hub') html = renderHubView();
+    else if (currentView === 'chapters') html = renderChaptersView();
     else if (currentView === 'batches') html = renderBatchesView();
     else if (currentView === 'repeats') html = renderRepeatsView();
     else if (currentView === 'browse') html = renderBrowseView();
@@ -1053,6 +1128,11 @@
     else if (currentView === 'results') html = renderResultsView();
     root.setAttribute('data-ready', '1');
     root.innerHTML = html;
+
+    const btnBF = document.getElementById('btnOpenBatchesFolder');
+    if (btnBF) btnBF.addEventListener('click', () => goView('chapters'));
+    const btnNF = document.getElementById('btnOpenNelsonFolder');
+    if (btnNF) btnNF.addEventListener('click', () => goView('nelson'));
 
     // Bind dynamic search/select inputs in browse view
     const searchEl = document.getElementById('browseSearchInput');
@@ -1400,7 +1480,7 @@
   });
 
   // Top bar & Modals bindings
-  document.getElementById('btnHomeLogo').addEventListener('click', () => goView('chapters'));
+  document.getElementById('btnHomeLogo').addEventListener('click', () => goView('hub'));
   document.getElementById('closeLaunchModal').addEventListener('click', closeLaunchModal);
   document.getElementById('cancelLaunchBtn').addEventListener('click', closeLaunchModal);
   document.getElementById('modeTutorBtn').addEventListener('click', () => setModalMode('tutor'));
@@ -1572,10 +1652,69 @@
   window.addEventListener('online', updateNet);
   window.addEventListener('offline', updateNet);
 
+  // Update notification banner (Web/PWA + Android APK)
+  function showUpdateBanner(title, apkUrl, isWebReload) {
+    var b = document.getElementById('updateBanner');
+    if (!b) return;
+    b.style.display = 'flex';
+    var actionHtml = isWebReload
+      ? '<button type="button" class="btn-upd" id="btnApplyUpdateNow">تحديث الآن</button>'
+      : '<a class="btn-upd" href="' + esc(apkUrl || 'https://peds-major2.cloud.run/pediatrics-major2-qbank.apk') + '" download>تنزيل التحديث</a>';
+    b.innerHTML = '<span><strong>' + esc(title) + '</strong></span>' + actionHtml +
+      '<button type="button" id="btnDismissUpd" style="background:transparent;border:0;color:var(--ink-secondary);cursor:pointer;font-size:15px" aria-label="إغلاق">✕</button>';
+    var dis = document.getElementById('btnDismissUpd');
+    if (dis) dis.onclick = function () { b.style.display = 'none'; };
+    var rel = document.getElementById('btnApplyUpdateNow');
+    if (rel) {
+      rel.onclick = function () {
+        if (window.caches && window.caches.keys) {
+          caches.keys().then(function (ks) {
+            return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+          }).then(function () { window.location.reload(); });
+        } else {
+          window.location.reload();
+        }
+      };
+    }
+  }
+
+  function checkAppUpdate() {
+    if (typeof fetch !== 'function' || window.__PEDS_OFFLINE__) return;
+    var isLocalHost = /^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(location.href);
+    var isCapacitor = (window.location.protocol === 'capacitor:') || Boolean(window.Capacitor);
+    var url = isCapacitor
+      ? 'https://peds-major2.cloud.run/version.json?t=' + Date.now()
+      : (isLocalHost ? './version.json?t=' + Date.now() : './version.json?t=' + Date.now());
+    fetch(url, { cache: 'no-store' }).then(function (r) {
+      if (!r || !r.ok) return null;
+      return r.json();
+    }).then(function (info) {
+      if (!info || !info.versionCode) return;
+      var myCode = Number(window.APP_VERSION_CODE || 1);
+      if (Number(info.versionCode) > myCode) {
+        showUpdateBanner(
+          info.title || ('يتوفر تحديث جديد (' + (info.version || '') + ')'),
+          info.apkUrl,
+          !isCapacitor
+        );
+      }
+    }).catch(function () {});
+  }
+
   // Register Service Worker (only on http/https)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBanner('تم تنزيل تحديث جديد للتطبيق!', '', true);
+            }
+          });
+        });
+      }).catch(() => {});
     });
   }
 
@@ -1588,16 +1727,19 @@
     applyTheme(savedTheme);
     updateNet();
     progress = loadFromLocalStorage();
+    setNavActive(currentView);
     render();
     try {
       loadProgress(function (idbProg) {
         if (idbProg && (idbProg.updatedAt || 0) > (progress.updatedAt || 0)) {
           progress = idbProg;
-          if (currentView !== 'quiz') render();
+          if (currentView !== 'quiz' && currentView !== 'nelson') render();
         } else {
           updateHeaderCounts();
         }
       });
     } catch (_) {}
+    setTimeout(checkAppUpdate, 1500);
+    window.addEventListener('online', checkAppUpdate);
   })();
 })();

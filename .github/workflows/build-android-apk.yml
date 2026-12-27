@@ -7,12 +7,19 @@ on:
     paths:
       - 'index.html'
       - 'styles.css'
+      - 'nelson-embed.css'
       - 'app.js'
       - 'data.js'
+      - 'nelson-data.js'
+      - 'nelson-embed.js'
       - 'cloud-sync.js'
+      - 'version.json'
       - 'icons/icon.svg'
       - 'capacitor.config.json'
       - '.github/workflows/build-android-apk.yml'
+
+permissions:
+  contents: write
 
 jobs:
   build-apk:
@@ -46,7 +53,7 @@ jobs:
         run: |
           rm -rf www
           mkdir -p www/icons
-          cp index.html styles.css data.js firebase-config.js firebase-applet-config.json app.js cloud-sync.js manifest.webmanifest pediatrics-qbank-offline.html www/
+          cp index.html styles.css nelson-embed.css data.js nelson-data.js firebase-config.js firebase-applet-config.json nelson-embed.js app.js cloud-sync.js version.json manifest.webmanifest www/
           cp icons/icon.svg www/icons/
 
       - name: Install Capacitor & scaffold Android project
@@ -66,15 +73,16 @@ jobs:
             rsvg-convert -w "${sz}" -h "${sz}" icons/icon.svg -o "android/app/src/main/res/mipmap-${dir}/ic_launcher_round.png"
             rsvg-convert -w "${sz}" -h "${sz}" icons/icon.svg -o "android/app/src/main/res/mipmap-${dir}/ic_launcher_foreground.png"
           done
-          # Force solid dark background behind adaptive icon
           find android/app/src/main/res -name "ic_launcher_background.xml" -exec sed -i 's/#[0-9A-Fa-f]\{6\}/#050608/g' {} + || true
 
-      - name: Set Android app label and dark theme color
+      - name: Set Android app label, versionCode 2, and versionName 5.0.0
         run: |
           sed -i 's|<string name="app_name">.*</string>|<string name="app_name">أطفال M2</string>|' android/app/src/main/res/values/strings.xml || true
           sed -i 's|<string name="title_activity_main">.*</string>|<string name="title_activity_main">أطفال M2</string>|' android/app/src/main/res/values/strings.xml || true
+          sed -i 's|versionCode [0-9]*|versionCode 2|' android/app/build.gradle || true
+          sed -i 's|versionName "[^"]*"|versionName "5.0.0"|' android/app/build.gradle || true
 
-      - name: Build Android APK (Debug signed, ready to install)
+      - name: Build Android APK (Debug signed, updates over v1 cleanly)
         run: |
           cd android
           chmod +x gradlew
@@ -91,3 +99,16 @@ jobs:
           name: pediatrics-major2-qbank-apk
           path: pediatrics-major2-qbank.apk
           retention-days: 30
+
+      - name: Publish APK to apk-dist branch
+        run: |
+          TMP_DIST=$(mktemp -d)
+          cp pediatrics-major2-qbank.apk "$TMP_DIST/pediatrics-major2-qbank.apk"
+          cd "$TMP_DIST"
+          git init -b apk-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pediatrics-major2-qbank.apk
+          git commit -m "Publish unified v5.0.0 APK (${GITHUB_SHA::7})"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push --force origin apk-dist

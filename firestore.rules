@@ -1,29 +1,30 @@
 rules_version = '2';
 
 // Assumed Data Model:
-// 1. Collection userProgress (ID: Firebase Auth UID) ->
-//    fields:
-//      ownerId: string (required, immutable, == request.auth.uid == userId, 1..128 chars)
-//      answers: map (required, size <= 1500) - client-sanitized map of questionId -> answer record
-//      bookmarks: map (required, size <= 1500) - client-sanitized map of questionId -> bool
-//      history: list (required, size <= 100) - recent quiz attempt summaries
-//      updatedAt: int (required, >= 0, <= request.time.toMillis() + 86400000)
-//      createdAt: timestamp (required, immutable, == request.time on create)
-//    Note: Firestore rules cannot iterate arbitrary map keys; client code strictly sanitizes inner entries before writing.
+// 1. Pediatrics Major 2 QBank (existing app, unchanged limits):
+//    - /userProgress/{userId} (owner-only get/create/update/delete, list denied; answers/bookmarks <= 1500)
+//    - /leaderboard/{userId} (PII-free, authenticated get/list, owner-only write; counts <= 1500)
 //
-// 2. Collection leaderboard (ID: Firebase Auth UID, strictly PII-free - NO email/phone/photoURL) ->
-//    fields:
-//      ownerId: string (required, immutable, == request.auth.uid == userId, 1..128 chars)
-//      displayName: string (required, 2..40 chars) - student-chosen nickname
-//      answeredCount: int (required, 0..1500)
-//      correctCount: int (required, 0..1500, <= answeredCount)
-//      accuracyPct: int (required, 0..100)
-//      updatedAt: int (required, >= 0, <= request.time.toMillis() + 86400000)
-//      createdAt: timestamp (required, immutable, == request.time on create)
+// 2. Nelson 20th Edition MCQs QBank (new standalone app, completely isolated collections):
+//    - /nelsonProgress/{userId}:
+//        ownerId: string (required, immutable, == request.auth.uid == userId, 1..128 chars)
+//        answers: map (required, size <= 2500) - client-sanitized map of questionId -> answer record
+//        bookmarks: map (required, size <= 2500) - client-sanitized map of questionId -> bool
+//        history: list (required, size <= 100) - recent quiz attempt summaries
+//        updatedAt: int (required, >= 0, <= request.time.toMillis() + 86400000)
+//        createdAt: timestamp (required, immutable, == request.time on create)
+//    - /nelsonLeaderboard/{userId} (strictly PII-free - NO email/phone/photoURL):
+//        ownerId: string (required, immutable, == request.auth.uid == userId, 1..128 chars)
+//        displayName: string (required, 2..40 chars, non-blank)
+//        answeredCount: int (required, 0..2500)
+//        correctCount: int (required, 0..2500, <= answeredCount)
+//        accuracyPct: int (required, 0..100, matches rounded ratio within +/- 1)
+//        updatedAt: int (required, >= 0, <= request.time.toMillis() + 86400000)
+//        createdAt: timestamp (required, immutable, == request.time on create)
 //
 // Access Matrix:
-// - /userProgress/{userId}: get/create/update/delete by owner only; list denied (unused query surface).
-// - /leaderboard/{userId}: get/list by any authenticated user (PII-free); create/update/delete by owner only.
+// - /userProgress/{userId}, /nelsonProgress/{userId}: owner-only; list denied.
+// - /leaderboard/{userId}, /nelsonLeaderboard/{userId}: authenticated get/list (limit <= 100 on nelson); owner-only write.
 // - All other paths: denied.
 
 service cloud.firestore {
@@ -54,40 +55,51 @@ service cloud.firestore {
         && val <= request.time.toMillis() + 86400000;
     }
 
-    function isValidProgress(data) {
+    function isValidDisplayName(val) {
+      return val is string
+        && val.size() >= 2
+        && val.size() <= 40
+        && val.matches('.*\\S.*');
+    }
+
+    function isValidProgress(data, maxEntries) {
       return hasRequiredFields(data, ['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
         && hasOnlyAllowedFields(data, ['ownerId', 'answers', 'bookmarks', 'history', 'updatedAt', 'createdAt'])
         && data.ownerId is string
         && data.ownerId.size() > 0
         && data.ownerId.size() <= 128
         && data.answers is map
-        && data.answers.size() <= 1500
+        && data.answers.size() <= maxEntries
         && data.bookmarks is map
-        && data.bookmarks.size() <= 1500
+        && data.bookmarks.size() <= maxEntries
         && data.history is list
         && data.history.size() <= 100
         && isValidTimestampMs(data.updatedAt)
         && data.createdAt is timestamp;
     }
 
-    function isValidLeaderboard(data) {
+    function isValidLeaderboard(data, maxEntries, checkMath) {
       return hasRequiredFields(data, ['ownerId', 'displayName', 'answeredCount', 'correctCount', 'accuracyPct', 'updatedAt', 'createdAt'])
         && hasOnlyAllowedFields(data, ['ownerId', 'displayName', 'answeredCount', 'correctCount', 'accuracyPct', 'updatedAt', 'createdAt'])
         && data.ownerId is string
         && data.ownerId.size() > 0
         && data.ownerId.size() <= 128
-        && data.displayName is string
-        && data.displayName.size() >= 2
-        && data.displayName.size() <= 40
+        && isValidDisplayName(data.displayName)
         && data.answeredCount is int
         && data.answeredCount >= 0
-        && data.answeredCount <= 1500
+        && data.answeredCount <= maxEntries
         && data.correctCount is int
         && data.correctCount >= 0
         && data.correctCount <= data.answeredCount
         && data.accuracyPct is int
         && data.accuracyPct >= 0
         && data.accuracyPct <= 100
+        && (!checkMath || (
+          data.answeredCount == 0
+            ? data.accuracyPct == 0
+            : (data.accuracyPct >= (data.correctCount * 100) / data.answeredCount - 1
+               && data.accuracyPct <= (data.correctCount * 100) / data.answeredCount + 1)
+        ))
         && isValidTimestampMs(data.updatedAt)
         && data.createdAt is timestamp;
     }
@@ -99,13 +111,13 @@ service cloud.firestore {
         && request.resource.data.ownerId == userId
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && isValidProgress(request.resource.data);
+        && isValidProgress(request.resource.data, 1500);
       allow update: if isOwner(userId)
-        && resource.data.ownerId == request.auth.uid
+        && resource.data.get('ownerId', '') == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
-        && isValidProgress(request.resource.data);
+        && isValidProgress(request.resource.data, 1500);
       allow delete: if isOwner(userId)
-        && resource.data.ownerId == request.auth.uid;
+        && resource.data.get('ownerId', '') == request.auth.uid;
     }
 
     match /leaderboard/{userId} {
@@ -114,13 +126,45 @@ service cloud.firestore {
         && request.resource.data.ownerId == userId
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && isValidLeaderboard(request.resource.data);
+        && isValidLeaderboard(request.resource.data, 1500, false);
       allow update: if isOwner(userId)
-        && resource.data.ownerId == request.auth.uid
+        && resource.data.get('ownerId', '') == request.auth.uid
         && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
-        && isValidLeaderboard(request.resource.data);
+        && isValidLeaderboard(request.resource.data, 1500, false);
       allow delete: if isOwner(userId)
-        && resource.data.ownerId == request.auth.uid;
+        && resource.data.get('ownerId', '') == request.auth.uid;
+    }
+
+    match /nelsonProgress/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidProgress(request.resource.data, 2500);
+      allow update: if isOwner(userId)
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidProgress(request.resource.data, 2500);
+      allow delete: if isOwner(userId)
+        && resource.data.get('ownerId', '') == request.auth.uid;
+    }
+
+    match /nelsonLeaderboard/{userId} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && request.query.limit <= 100;
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && isValidLeaderboard(request.resource.data, 2500, true);
+      allow update: if isOwner(userId)
+        && resource.data.get('ownerId', '') == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidLeaderboard(request.resource.data, 2500, true);
+      allow delete: if isOwner(userId)
+        && resource.data.get('ownerId', '') == request.auth.uid;
     }
 
     match /{document=**} {

@@ -8,8 +8,11 @@
   <title>بنك أسئلة الأطفال — Major 2</title>
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css?v=3.0.0" />
+  <link rel="stylesheet" href="./styles.css?v=5.0.0" />
+  <link rel="stylesheet" href="./nelson-embed.css?v=5.0.0" />
   <script>
+    window.APP_VERSION = '5.0.0';
+    window.APP_VERSION_CODE = 2;
     window.addEventListener('error', function (e) {
       var root = document.getElementById('viewRoot');
       if (root && !root.getAttribute('data-ready')) {
@@ -19,6 +22,7 @@
   </script>
 </head>
 <body>
+  <div id="updateBanner" class="update-banner" style="display:none" role="alert"></div>
   <header class="topbar">
     <div class="topbar-inner">
       <button type="button" class="brand" id="btnHomeLogo" aria-label="العودة للرئيسية">
@@ -32,8 +36,8 @@
           </svg>
         </div>
         <div class="brand-text" style="text-align:right">
-          <h1 class="brand-title">بنك أسئلة الأطفال — Major 2</h1>
-          <div class="brand-sub" id="brandSub">تجميعة الدفعات 1–6 + البكالوريوس</div>
+          <h1 class="brand-title">بنك أسئلة الأطفال — الشامل</h1>
+          <div class="brand-sub" id="brandSub">اختبارات الدفع + نماذج نيلسون (v5.0)</div>
         </div>
       </button>
 
@@ -55,6 +59,10 @@
 
   <main class="main-wrap">
     <nav class="nav-tabs" id="mainNav" aria-label="التنقل الرئيسي">
+      <button type="button" class="nav-tab" data-view="hub">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        المجلدات
+      </button>
       <button type="button" class="nav-tab active" data-view="chapters">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tab-ic"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
         الشباتر والمواضيع <span class="tab-count" id="cntChapters">9</span>
@@ -82,6 +90,7 @@
     </nav>
 
     <section id="viewRoot"></section>
+    <section id="nelsonRoot" class="nl-scope" style="display:none"></section>
   </main>
 
   <!-- Quiz Launch Modal -->
@@ -165,8 +174,8 @@
       </div>
 
       <div style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--ink-secondary)">
-        <strong>الحفظ المحلي نشط (<span id="storageEngineLabel">IndexedDB</span>)</strong><br />
-        يُحفظ كل تقدمك (الإجابات، العلامات المرجعية، وسجل الاختبارات) تلقائياً على هذا الجهاز ويعمل بدون إنترنت.
+        <strong>الحفظ المحلي نشط (<span id="storageEngineLabel">IndexedDB</span>) · الإصدار 5.0.0</strong><br />
+        يُحفظ تقدم «اختبارات الدفع» وتقدم «نماذج نيلسون» تلقائياً على هذا الجهاز ويعملان بدون إنترنت.
       </div>
 
       <div id="cloudStatusBox" style="background:var(--primary-soft);border:1px solid var(--primary-border);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink-secondary)">
@@ -178,22 +187,25 @@
       </div>
 
       <div style="display:flex;flex-direction:column;gap:8px">
-        <a class="btn btn-primary" href="./pediatrics-qbank-offline.html" download="pediatrics-qbank-offline.html">تنزيل ملف الأوفلاين المستقل (HTML)</a>
+        <a class="btn btn-primary" href="./pediatrics-major2-qbank.apk" download="pediatrics-major2-qbank.apk">تنزيل/تحديث تطبيق الأندرويد (APK v5.0)</a>
+        <a class="btn btn-secondary" href="./pediatrics-qbank-offline.html" download="pediatrics-qbank-offline.html">تنزيل ملف الأوفلاين الشامل (HTML)</a>
         <button type="button" class="btn btn-secondary" id="btnExportJson">تصدير نسخة احتياطية للتقدم (JSON)</button>
         <label class="btn btn-secondary" for="importFileInput" style="cursor:pointer">
           استيراد نسخة احتياطية (JSON)
           <input type="file" id="importFileInput" accept=".json,application/json" class="sr-only" />
         </label>
-        <button type="button" class="btn btn-danger" id="btnResetProgress">مسح جميع بيانات التقدم</button>
+        <button type="button" class="btn btn-danger" id="btnResetProgress">مسح بيانات اختبارات الدفع فقط</button>
       </div>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./data.js?v=4.0.0"></script>
-  <script src="./firebase-config.js?v=4.0.0"></script>
-  <script src="./app.js?v=4.0.0"></script>
-  <script type="module" src="./cloud-sync.js?v=4.0.0"></script>
+  <script src="./data.js?v=5.0.0"></script>
+  <script src="./nelson-data.js?v=5.0.0"></script>
+  <script src="./firebase-config.js?v=5.0.0"></script>
+  <script src="./nelson-embed.js?v=5.0.0"></script>
+  <script src="./app.js?v=5.0.0"></script>
+  <script type="module" src="./cloud-sync.js?v=5.0.0"></script>
 </body>
 </html>

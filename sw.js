@@ -1,11 +1,14 @@
-const CACHE_NAME = 'peds-qbank-v4.0.0';
+const CACHE_NAME = 'peds-qbank-v5.0.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.0.0',
-  './data.js?v=4.0.0',
-  './firebase-config.js?v=4.0.0',
-  './app.js?v=4.0.0',
+  './styles.css?v=5.0.0',
+  './nelson-embed.css?v=5.0.0',
+  './data.js?v=5.0.0',
+  './nelson-data.js?v=5.0.0',
+  './firebase-config.js?v=5.0.0',
+  './nelson-embed.js?v=5.0.0',
+  './app.js?v=5.0.0',
   './manifest.webmanifest',
   './icons/icon.svg'
 ];
@@ -26,15 +29,12 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-First strategy: always grab fresh working files when online, fall back to cache when offline
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = event.request.url || '';
   if (url.indexOf(self.location.origin) !== 0) return;
-  if (url.indexOf('pediatrics-qbank-offline.html') !== -1 || url.indexOf('firebase-applet-config.json') !== -1) {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match(event.request))
-    );
+  if (url.indexOf('version.json') !== -1 || url.indexOf('.apk') !== -1 || url.indexOf('pediatrics-qbank-offline.html') !== -1 || url.indexOf('firebase-applet-config.json') !== -1) {
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
     return;
   }
   event.respondWith(
